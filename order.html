@@ -49,6 +49,7 @@
   .qr { width:220px; max-width:70%; border-radius:12px; border:1px solid var(--line); display:block; margin:8px auto; }
   .empty { text-align:center; color:var(--muted); padding:60px 20px; font-size:15px; line-height:1.5; }
   .muted { color:var(--muted); font-size:13.5px; }
+  .vcbtn { display:block; text-align:center; border:1.5px solid #16a34a; color:#15803d; text-decoration:none; font-weight:600; padding:12px; border-radius:12px; background:#fff; }
   .askbtn { display:block; text-align:center; background:#16a34a; color:#fff; text-decoration:none; font-weight:600; padding:13px; border-radius:12px; }
   .ends { display:inline-block; margin-top:6px; background:#111827; color:#fff; font-size:12.5px; font-weight:600; padding:4px 9px; border-radius:999px; }
   .ends.soon { background:#b91c1c; }
@@ -64,7 +65,7 @@ const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
 const qs = new URLSearchParams(location.search);
 const TOK = qs.get("t"), KEY = qs.get("k");
 const T = {
-  en: { ends: (t) => `⏳ Offer ends in ${t}`, endsNow: "⏳ Offer ending now", dh: (d, h) => `${d}d ${h}h`, hm: (h, m) => `${h}h ${m}m`, mm: (m) => `${m}m`, sub: "Secure order page", chat: "💬 Chat", size: "Select size", qty: "Quantity", details: "Delivery details", name: "Full name", phone: "WhatsApp / mobile number (10 digits)",
+  en: { vcSee: "📹 See it on a video call", vcSeeMsg: (c, t) => `Hello! I'm interested in ${c} – ${t}. Could you please show it to me on a quick WhatsApp video call? Thank you.`, vcTrack: "📹 Video call the seller", vcTrackMsg: (id) => `Hello! Could we have a quick WhatsApp video call about my order #${id}? Thank you.`, vcTip: "This opens WhatsApp. Then tap the 📹 video button at the top of the chat.", ends: (t) => `⏳ Offer ends in ${t}`, endsNow: "⏳ Offer ending now", dh: (d, h) => `${d}d ${h}h`, hm: (h, m) => `${h}h ${m}m`, mm: (m) => `${m}m`, sub: "Secure order page", chat: "💬 Chat", size: "Select size", qty: "Quantity", details: "Delivery details", name: "Full name", phone: "WhatsApp / mobile number (10 digits)",
     addr: "House / flat, street, area, city", pin: "PIN code", pay: "Payment", cod: "Cash on delivery", upi: "Pay by UPI", price: "Price", delivery: "Delivery", free: "Free", total: "Total",
     tbc: "Price to be confirmed by the seller", noPrice: "The price for this product isn’t available yet. Please message the seller, who will be happy to help.", ask: "💬 Ask the seller on WhatsApp", place: "Place order", placing: "Placing your order…", terms: (u) => `By placing this order, you agree to our <a href="${u}" target="_blank" rel="noopener">terms</a>.`,
     e_size: "Please select a size.", e_name: "Please enter your name.", e_phone: "Please enter a valid 10-digit mobile number.", e_address: "Please enter your full address and a 6-digit PIN code.",
@@ -77,7 +78,7 @@ const T = {
     st: { placed: "Order placed", sent_to_supplier: "Being confirmed", accepted: "Packed", dispatched: "Out for delivery", delivered: "Delivered", cancelled: "Cancelled", out_of_stock: "Out of stock" },
     p_unpaid_cod: "Pay on delivery", p_unpaid_upi: "Payment pending", p_claimed: "Payment being verified", p_paid: "Paid ✅", courier: "Courier tracking",
     stopped: "This order was cancelled. If you have already paid, the seller will contact you about a refund.", again: "Order again", deliverTo: "Delivering to" },
-  hi: { ends: (t) => `⏳ ऑफ़र ${t} में खत्म`, endsNow: "⏳ ऑफ़र अभी खत्म हो रहा है", dh: (d, h) => `${d}दि ${h}घं`, hm: (h, m) => `${h}घं ${m}मि`, mm: (m) => `${m}मि`, sub: "सुरक्षित ऑर्डर पेज", chat: "💬 चैट", size: "साइज़ चुनें", qty: "संख्या", details: "डिलीवरी की जानकारी", name: "पूरा नाम", phone: "WhatsApp / मोबाइल नंबर (10 अंक)",
+  hi: { vcSee: "📹 वीडियो कॉल पर देखें", vcSeeMsg: (c, t) => `नमस्ते! मुझे ${c} – ${t} पसंद है। क्या आप इसे WhatsApp वीडियो कॉल पर दिखा सकते हैं? धन्यवाद।`, vcTrack: "📹 विक्रेता को वीडियो कॉल करें", vcTrackMsg: (id) => `नमस्ते! क्या मेरे ऑर्डर #${id} के बारे में WhatsApp पर एक छोटी वीडियो कॉल हो सकती है? धन्यवाद।`, vcTip: "इससे WhatsApp खुलेगा। फिर चैट में ऊपर 📹 वीडियो बटन दबाएँ।", ends: (t) => `⏳ ऑफ़र ${t} में खत्म`, endsNow: "⏳ ऑफ़र अभी खत्म हो रहा है", dh: (d, h) => `${d}दि ${h}घं`, hm: (h, m) => `${h}घं ${m}मि`, mm: (m) => `${m}मि`, sub: "सुरक्षित ऑर्डर पेज", chat: "💬 चैट", size: "साइज़ चुनें", qty: "संख्या", details: "डिलीवरी की जानकारी", name: "पूरा नाम", phone: "WhatsApp / मोबाइल नंबर (10 अंक)",
     addr: "मकान / फ़्लैट, गली, इलाका, शहर", pin: "पिन कोड", pay: "भुगतान", cod: "डिलीवरी पर नकद", upi: "UPI से भुगतान", price: "कीमत", delivery: "डिलीवरी", free: "मुफ़्त", total: "कुल",
     tbc: "कीमत विक्रेता बताएंगे", noPrice: "इस प्रोडक्ट की कीमत अभी उपलब्ध नहीं है। कृपया विक्रेता को मैसेज करें, वे खुशी से मदद करेंगे।", ask: "💬 WhatsApp पर विक्रेता से पूछें", place: "ऑर्डर करें", placing: "आपका ऑर्डर हो रहा है…", terms: (u) => `ऑर्डर करके आप हमारी <a href="${u}" target="_blank" rel="noopener">शर्तों</a> से सहमत होते हैं।`,
     e_size: "कृपया साइज़ चुनें।", e_name: "कृपया अपना नाम लिखें।", e_phone: "कृपया सही 10 अंकों का मोबाइल नंबर लिखें।", e_address: "कृपया पूरा पता और 6 अंकों का पिन कोड लिखें।",
@@ -90,7 +91,7 @@ const T = {
     st: { placed: "ऑर्डर हुआ", sent_to_supplier: "कन्फ़र्म हो रहा है", accepted: "पैक हो गया", dispatched: "डिलीवरी के लिए निकला", delivered: "डिलीवर हो गया", cancelled: "रद्द", out_of_stock: "स्टॉक ख़त्म" },
     p_unpaid_cod: "डिलीवरी पर भुगतान", p_unpaid_upi: "भुगतान बाकी", p_claimed: "भुगतान की जाँच हो रही है", p_paid: "भुगतान हो गया ✅", courier: "कूरियर ट्रैकिंग",
     stopped: "यह ऑर्डर रद्द हो गया। अगर आपने भुगतान कर दिया है, तो विक्रेता रिफ़ंड के लिए संपर्क करेंगे।", again: "फिर से ऑर्डर करें", deliverTo: "डिलीवरी का पता" },
-  mr: { ends: (t) => `⏳ ऑफर ${t} मध्ये संपेल`, endsNow: "⏳ ऑफर आत्ता संपत आहे", dh: (d, h) => `${d}दि ${h}ता`, hm: (h, m) => `${h}ता ${m}मि`, mm: (m) => `${m}मि`, sub: "सुरक्षित ऑर्डर पेज", chat: "💬 चॅट", size: "साइज निवडा", qty: "संख्या", details: "डिलिव्हरीची माहिती", name: "पूर्ण नाव", phone: "WhatsApp / मोबाइल नंबर (10 अंक)",
+  mr: { vcSee: "📹 व्हिडिओ कॉलवर पहा", vcSeeMsg: (c, t) => `नमस्कार! मला ${c} – ${t} आवडले आहे. कृपया ते WhatsApp व्हिडिओ कॉलवर दाखवाल का? धन्यवाद.`, vcTrack: "📹 विक्रेत्याला व्हिडिओ कॉल करा", vcTrackMsg: (id) => `नमस्कार! माझ्या ऑर्डर #${id} बद्दल WhatsApp वर छोटा व्हिडिओ कॉल होऊ शकेल का? धन्यवाद.`, vcTip: "यामुळे WhatsApp उघडेल. मग चॅटमध्ये वर 📹 व्हिडिओ बटण दाबा.", ends: (t) => `⏳ ऑफर ${t} मध्ये संपेल`, endsNow: "⏳ ऑफर आत्ता संपत आहे", dh: (d, h) => `${d}दि ${h}ता`, hm: (h, m) => `${h}ता ${m}मि`, mm: (m) => `${m}मि`, sub: "सुरक्षित ऑर्डर पेज", chat: "💬 चॅट", size: "साइज निवडा", qty: "संख्या", details: "डिलिव्हरीची माहिती", name: "पूर्ण नाव", phone: "WhatsApp / मोबाइल नंबर (10 अंक)",
     addr: "घर / फ्लॅट, गल्ली, भाग, शहर", pin: "पिन कोड", pay: "पेमेंट", cod: "डिलिव्हरीवर रोख", upi: "UPI ने पेमेंट", price: "किंमत", delivery: "डिलिव्हरी", free: "मोफत", total: "एकूण",
     tbc: "किंमत विक्रेता सांगतील", noPrice: "या प्रॉडक्टची किंमत अजून उपलब्ध नाही. कृपया विक्रेत्याला मेसेज करा, ते आनंदाने मदत करतील.", ask: "💬 WhatsApp वर विक्रेत्याला विचारा", place: "ऑर्डर करा", placing: "तुमची ऑर्डर होत आहे…", terms: (u) => `ऑर्डर करून तुम्ही आमच्या <a href="${u}" target="_blank" rel="noopener">अटी</a> मान्य करता.`,
     e_size: "कृपया साइज निवडा.", e_name: "कृपया तुमचं नाव लिहा.", e_phone: "कृपया योग्य 10 अंकी मोबाइल नंबर लिहा.", e_address: "कृपया पूर्ण पत्ता आणि 6 अंकी पिन कोड लिहा.",
@@ -134,6 +135,7 @@ function renderForm() {
     <div class="box"><h1>${esc(P.title)}</h1><div class="price">${P.price ? rs(P.price) : `<span class="muted">${L.tbc}</span>`}</div>${P.ends ? `<div class="ends" id="ends"></div>` : ""}
       ${P.desc ? `<div class="desc">${esc(P.desc)}</div>` : ""}<p class="muted" style="margin:8px 0 0">${esc(P.code)}</p></div>
     ${P.sizes.length ? `<div class="box"><span class="lbl">${L.size}</span><div class="chips" id="sizes">${P.sizes.map((s) => `<button class="chip ${sel.size === s ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : ""}
+    ${P.chat ? `<div class="box"><a class="vcbtn" href="${esc(P.chat)}?text=${encodeURIComponent(L.vcSeeMsg(P.code, P.title))}" target="_blank" rel="noopener">${L.vcSee}</a><p class="muted" style="margin:6px 0 0;font-size:12.5px">${L.vcTip}</p></div>` : ""}
     ${!P.price ? `<div class="box"><p style="margin:0 0 10px">${L.noPrice}</p>${P.chat ? `<a class="askbtn" href="${esc(P.chat)}?text=${encodeURIComponent(`${P.code} — ${P.title}`)}">${L.ask}</a>` : ""}</div>` : `
     <div class="box"><span class="lbl">${L.qty}</span><div class="qty"><button data-q="-1">−</button><span id="qn">1</span><button data-q="1">+</button></div></div>
     <div class="box f"><span class="lbl">${L.details}</span>
@@ -224,6 +226,7 @@ function renderTrack(o) {
       ${o.tracking ? `<p class="muted">🚚 ${L.courier}: ${/^https?:/.test(o.tracking) ? `<a href="${esc(o.tracking)}" target="_blank" rel="noopener">${esc(o.tracking)}</a>` : esc(o.tracking)}</p>` : ""}</div>
     ${o.upi || o.qr ? payBlock(o, o.total) : ""}
     <div class="box"><span class="lbl">${L.deliverTo}</span><div class="desc" style="margin:0">${esc(o.name)}\n${esc(o.address)}</div></div>
+    ${o.chat ? `<div class="box"><a class="vcbtn" href="${esc(o.chat)}?text=${encodeURIComponent(L.vcTrackMsg(o.id))}" target="_blank" rel="noopener">${L.vcTrack}</a><p class="muted" style="margin:6px 0 0;font-size:12.5px">${L.vcTip}</p></div>` : ""}
     <p class="muted center">${L.save}</p>`;
   wirePaid(KEY);
 }
