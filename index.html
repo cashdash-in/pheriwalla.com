@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://obgedilcyvaaewpvvdzi.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://obgedilcyvaaewpvvdzi.supabase.co">
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <meta name="robots" content="noindex">
@@ -222,14 +225,33 @@ function labels() {
   $("days").innerHTML = DAYS.map((d, i) => `<button class="chip${d === days ? " on" : ""}" data-d="${d}">${L.days[i]}</button>`).join("");
 }
 
+// The last catalogue is kept on the phone and shown at once (photo links last 6 hours), then refreshed.
+const cacheKey = () => `rr_cat_${tok}_${days}`;
+function fromCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(cacheKey()) || "null");
+    if (c && Date.now() - c.t < 5 * 3600000) return c.d;
+  } catch {}
+  return null;
+}
 async function load(quiet) {
   if (!tok) { $("grid").innerHTML = `<div class="err">${L.bad}</div>`; labels(); return; }
+  const cached = !quiet && !data ? fromCache() : null;
+  if (cached) { apply(cached); quiet = true; }
   if (!quiet) busy(true);
   try {
     const res = await fetch(`${API}?c=${encodeURIComponent(tok)}&days=${days}`, { cache: "no-store" });
     if (res.status === 404) { $("grid").innerHTML = `<div class="err">${L.bad}</div>`; return; }
     if (!res.ok) throw new Error(res.status);
-    data = await res.json();
+    const fresh = await res.json();
+    try { localStorage.setItem(cacheKey(), JSON.stringify({ t: Date.now(), d: fresh })); } catch {}
+    apply(fresh);
+  } catch (e) {
+    if (!data) $("grid").innerHTML = `<div class="err">${L.fail}</div>`;
+  } finally { busy(false); }
+}
+function apply(d) {
+    data = d;
     L = T[data.lang] || T.en;
     try { localStorage.setItem("rr_cat_tok", tok); if (data.role === "supplier") localStorage.setItem("rr_sup_tok", tok); } catch {}
     labels();
@@ -242,9 +264,6 @@ async function load(quiet) {
     }
     $("web").hidden = !data.web;
     render();
-  } catch (e) {
-    $("grid").innerHTML = `<div class="err">${L.fail}</div>`;
-  } finally { busy(false); }
 }
 
 function visible() {
