@@ -44,6 +44,7 @@
 <div class="grid" id="grid"></div>
 <div id="sheet" hidden><div class="sh" id="sh"></div></div>
 <footer id="foot"></footer>
+<script src="lib/themes.js"></script>
 <script>
 "use strict";
 const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
@@ -106,6 +107,7 @@ $("foot").textContent = L.foot;
     const r = await fetch(`${API}?site=${encodeURIComponent(code)}`);
     if (!r.ok) throw 0;
     D = await r.json();
+    window.RRThemes?.apply(D.theme, lang);
     document.title = D.name; $("name").textContent = D.name; $("sub").textContent = L.sub(D.products.length);
     if (D.logo) { $("logo").src = D.logo; $("logo").hidden = false; }
     grid();

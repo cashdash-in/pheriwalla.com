@@ -63,6 +63,8 @@
 <main id="main"><div class="empty">…</div></main>
 <div class="foot" id="foot" hidden><div class="info" id="finfo"></div><button class="go" id="place"></button></div>
 
+<script src="lib/themes.js"></script>
+<script src="lib/ask.js"></script>
 <script>
 const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
 const qs = new URLSearchParams(location.search);
@@ -118,6 +120,7 @@ function head(d) {
   L = T[d.lang] || T.en;
   document.documentElement.lang = d.lang || "en";
   document.title = d.shop || "Order";
+  window.RRThemes?.apply(d.theme, d.lang);
   $("shop").textContent = d.shop || ""; $("sub").textContent = L.sub;
   if (d.logo) { $("logo").src = d.logo; $("logo").hidden = false; }
   if (d.chat) { $("chat").href = d.chat; $("chat").textContent = L.chat; $("chat").hidden = false; }
@@ -138,6 +141,7 @@ function renderForm() {
     <div class="box"><h1>${esc(P.title)}</h1><div class="price">${P.price ? rs(P.price) : `<span class="muted">${L.tbc}</span>`}</div>${P.ends ? `<div class="ends" id="ends"></div>` : ""}
       ${P.desc ? `<div class="desc">${esc(P.desc)}</div>` : ""}<p class="muted" style="margin:8px 0 0">${esc(P.code)}</p></div>
     ${P.sizes.length ? `<div class="box"><span class="lbl">${L.size}</span><div class="chips" id="sizes">${P.sizes.map((s) => `<button class="chip ${sel.size === s ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : ""}
+    ${P.ai ? `<div class="box" id="askbox"></div>` : ""}
     ${P.chat ? `<div class="box"><a class="vcbtn" href="${esc(P.chat)}?text=${encodeURIComponent(L.vcSeeMsg(P.code, P.title))}" target="_blank" rel="noopener">${L.vcSee}</a><p class="muted" style="margin:6px 0 0;font-size:12.5px">${L.vcTip}</p></div>` : ""}
     ${!P.price ? `<div class="box"><p style="margin:0 0 10px">${L.noPrice}</p>${P.chat ? `<a class="askbtn" href="${esc(P.chat)}?text=${encodeURIComponent(`${P.code} — ${P.title}`)}">${L.ask}</a>` : ""}</div>` : `
     <div class="box"><span class="lbl">${L.qty}</span><div class="qty"><button data-q="-1">−</button><span id="qn">1</span><button data-q="1">+</button></div></div>
@@ -151,6 +155,12 @@ function renderForm() {
     <div class="box sum" id="sum"></div>
     <p class="terms">${L.terms(esc(P.terms))}</p>
     <div class="err" id="err"></div>`}`;
+  if (P.ai && window.RRAsk) RRAsk.mount($("askbox"), { lang: P.lang || "en", role: "customer", send: async (q, history) => {
+    const r = await fetch(`${API}?o=${encodeURIComponent(TOK)}&act=ask`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, history }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.error) throw new Error(j.error);
+    return j.answer;
+  } });
   if (!P.price) { $("foot").hidden = true; return; }
   if (!P.upi) sel.pay = "cod";
   paint();
