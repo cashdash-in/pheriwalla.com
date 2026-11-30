@@ -56,6 +56,18 @@
   .askbtn { display:block; text-align:center; background:#16a34a; color:#fff; text-decoration:none; font-weight:600; padding:13px; border-radius:12px; }
   .ends { display:inline-block; margin-top:6px; background:#111827; color:#fff; font-size:12.5px; font-weight:600; padding:4px 9px; border-radius:999px; }
   .ends.soon { background:#b91c1c; }
+  .lnk { border:0; background:none; color:var(--brand); font:inherit; font-size:13px; font-weight:600; cursor:pointer; padding:0 0 0 6px; }
+  .rv { color:#b45309; text-decoration:none; font-weight:600; }
+  .row2 { display:flex; gap:8px; margin-top:10px; } .row2 > * { flex:1; margin:0 !important; }
+  .rev { border-top:1px solid #eef0f2; padding:8px 0; font-size:14px; } .rev b { color:#b45309; } .rev img { width:120px; border-radius:8px; display:block; margin-top:6px; }
+  .items { display:grid; gap:4px; margin-top:10px; font-size:13.5px; } .items a { color:inherit; text-decoration:none; padding:6px 0; border-top:1px solid #eef0f2; }
+  .starsel { display:flex; gap:4px; margin:6px 0 8px; } .starsel button { border:0; background:none; font-size:30px; color:#f59e0b; cursor:pointer; padding:0 2px; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:30; display:flex; align-items:flex-end; justify-content:center; } #modal[hidden] { display:none; }
+  #modal .mbox { background:#fff; width:100%; max-width:600px; max-height:85vh; overflow:auto; border-radius:16px 16px 0 0; padding:16px; }
+  #flash { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 14px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:40; }
+  #flash.show { opacity:1; }
+  [hidden] { display:none !important; }
+  .box > .go, .box > a.go, .box > label.go, .box > div > .go { display:block; width:100%; box-sizing:border-box; }
 </style>
 </head>
 <body>
@@ -65,6 +77,7 @@
 
 <script src="lib/themes.js"></script>
 <script src="lib/ask.js"></script>
+<script src="lib/cust.js"></script>
 <script>
 const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
 const qs = new URLSearchParams(location.search);
@@ -110,15 +123,16 @@ const T = {
     p_unpaid_cod: "डिलिव्हरीवर पेमेंट", p_unpaid_upi: "पेमेंट बाकी", p_claimed: "पेमेंट तपासत आहेत", p_paid: "पेमेंट झालं ✅", courier: "कुरिअर ट्रॅकिंग",
     stopped: "ही ऑर्डर रद्द झाली. तुम्ही पेमेंट केलं असेल तर विक्रेता परताव्यासाठी संपर्क करतील.", again: "पुन्हा ऑर्डर करा", deliverTo: "डिलिव्हरीचा पत्ता" },
 };
-let L = T.en, P = null, sel = { size: null, qty: 1, pay: null };
+let L = T.en, C = RRC.S.en, LG = "en", P = null, sel = { size: null, qty: 1, pay: null, coupon: null, disc: 0 }, PIN = null;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rs = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 function head(d) {
-  L = T[d.lang] || T.en;
-  document.documentElement.lang = d.lang || "en";
+  LG = RRC.lang(d.lang); L = T[LG] || T.en; C = RRC.S[LG] || RRC.S.en;
+  document.documentElement.lang = LG;
+  if (!document.querySelector("header .rrlang")) document.querySelector("header").append(RRC.langBar(LG));
   document.title = d.shop || "Order";
   window.RRThemes?.apply(d.theme, d.lang);
   $("shop").textContent = d.shop || ""; $("sub").textContent = L.sub;
@@ -130,7 +144,7 @@ const msg = (html) => { $("main").innerHTML = `<div class="empty">${html}</div>`
 /* ---------------- order form ---------------- */
 function totals() {
   const unit = P.price ? Number(P.price) : 0;
-  return { sub: unit * sel.qty, total: unit * sel.qty + Number(P.fee || 0) };
+  return { sub: unit * sel.qty, total: Math.max(0, unit * sel.qty + Number(P.fee || 0) - (sel.disc || 0)) };
 }
 function renderForm() {
   const saved = store.get("rr_customer") || {};
@@ -139,23 +153,31 @@ function renderForm() {
   $("main").innerHTML = `
     ${g ? `<div class="gal ${P.media.length > 1 ? "many" : ""}">${g}</div>` : ""}
     <div class="box"><h1>${esc(P.title)}</h1><div class="price">${P.price ? rs(P.price) : `<span class="muted">${L.tbc}</span>`}</div>${P.ends ? `<div class="ends" id="ends"></div>` : ""}
-      ${P.desc ? `<div class="desc">${esc(P.desc)}</div>` : ""}<p class="muted" style="margin:8px 0 0">${esc(P.code)}</p></div>
-    ${P.sizes.length ? `<div class="box"><span class="lbl">${L.size}</span><div class="chips" id="sizes">${P.sizes.map((s) => `<button class="chip ${sel.size === s ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : ""}
+      ${P.desc ? `<div class="desc">${esc(P.desc)}</div>` : ""}<p class="muted" style="margin:8px 0 0">${esc(P.code)}${P.reviews ? ` · <a class="rv" href="#revs">${RRC.stars(P.reviews.avg)} ${P.reviews.avg} (${C.revCount(P.reviews.count)})</a>` : ""}</p></div>
+    ${P.sizes.length ? `<div class="box"><span class="lbl">${L.size}${P.guide ? ` <button class="lnk" id="guideBtn">${C.guide}</button>` : ""}</span><div class="chips" id="sizes">${P.sizes.map((s) => `<button class="chip ${sel.size === s ? "on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>` : ""}
     ${P.ai ? `<div class="box" id="askbox"></div>` : ""}
     ${P.chat ? `<div class="box"><a class="vcbtn" href="${esc(P.chat)}?text=${encodeURIComponent(L.vcSeeMsg(P.code, P.title))}" target="_blank" rel="noopener">${L.vcSee}</a><p class="muted" style="margin:6px 0 0;font-size:12.5px">${L.vcTip}</p></div>` : ""}
     ${!P.price ? `<div class="box"><p style="margin:0 0 10px">${L.noPrice}</p>${P.chat ? `<a class="askbtn" href="${esc(P.chat)}?text=${encodeURIComponent(`${P.code} — ${P.title}`)}">${L.ask}</a>` : ""}</div>` : `
-    <div class="box"><span class="lbl">${L.qty}</span><div class="qty"><button data-q="-1">−</button><span id="qn">1</span><button data-q="1">+</button></div></div>
+    <div class="box"><span class="lbl">${L.qty}</span><div class="qty"><button data-q="-1">−</button><span id="qn">1</span><button data-q="1">+</button></div>
+      <div class="row2"><button class="go ghost" id="addCart">${C.addCart}</button><a class="go ghost" id="viewCart" href="cart.html?r=${encodeURIComponent(P.rshop || "")}" ${RRC.cart.count(P.rshop) ? "" : "hidden"}>${C.viewCart(RRC.cart.count(P.rshop))}</a></div></div>
     <div class="box f"><span class="lbl">${L.details}</span>
       <input id="nm" autocomplete="name" placeholder="${L.name}" value="${esc(saved.name || "")}">
       <input id="ph" inputmode="tel" autocomplete="tel" placeholder="${L.phone}" value="${esc(saved.phone || "")}">
       <textarea id="ad" autocomplete="street-address" placeholder="${L.addr}">${esc(saved.address || "")}</textarea>
-      <div class="two"><input id="pn" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="${L.pin}" value="${esc(saved.pin || "")}"><span></span></div></div>
+      <div class="two"><input id="pn" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="${L.pin}" value="${esc(saved.pin || "")}"><span id="pinInfo" class="muted"></span></div></div>
     <div class="box"><span class="lbl">${L.pay}</span><div class="chips" id="pays">
       <button class="chip" data-p="cod">💵 ${L.cod}</button>${P.upi ? `<button class="chip" data-p="upi">📱 ${L.upi}</button>` : ""}</div></div>
+    ${P.coupons ? `<div class="box"><span class="lbl">${C.coupon}</span><div class="two"><input id="cpn" autocapitalize="characters" placeholder="DIWALI50"><button class="go ghost" id="cpnBtn" style="margin:0">${C.apply}</button></div><p class="muted" id="cpnMsg" style="margin:6px 0 0"></p></div>` : ""}
     <div class="box sum" id="sum"></div>
     <p class="terms">${L.terms(esc(P.terms))}</p>
-    <div class="err" id="err"></div>`}`;
-  if (P.ai && window.RRAsk) RRAsk.mount($("askbox"), { lang: P.lang || "en", role: "customer", send: async (q, history) => {
+    <div class="err" id="err"></div>`}
+    <div class="box"><button class="go ghost" id="friend" style="margin:0">${C.friend}</button>
+      ${P.rshop ? `<a class="go ghost" href="shop.html?r=${encodeURIComponent(P.rshop)}" style="margin-top:8px">${C.more(esc(P.shop))}</a>` : ""}
+      ${RRC.mine.list().length ? `<a class="go ghost" href="myorders.html" style="margin-top:8px">${C.myOrders}</a>` : ""}</div>
+    ${P.reviews ? `<div class="box" id="revs"><span class="lbl">${C.reviews} · ${RRC.stars(P.reviews.avg)} ${P.reviews.avg} (${C.revCount(P.reviews.count)})</span>
+      ${P.reviews.recent.map((r) => `<div class="rev"><b>${RRC.stars(r.stars)}</b> ${esc(r.name || "")}${r.text ? `<div>${esc(r.text)}</div>` : ""}${r.photo ? `<img src="${esc(r.photo)}" alt="" loading="lazy">` : ""}</div>`).join("")}</div>` : ""}`;
+  wireForm();
+  if (P.ai && window.RRAsk) RRAsk.mount($("askbox"), { lang: LG, role: "customer", send: async (q, history) => {
     const r = await fetch(`${API}?o=${encodeURIComponent(TOK)}&act=ask`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q, history }) });
     const j = await r.json().catch(() => ({}));
     if (j.error) throw new Error(j.error);
@@ -173,17 +195,18 @@ function paint() {
   const t = totals();
   $("sum").innerHTML = `<div><span>${L.price}${P.price ? ` (${rs(P.price)} × ${sel.qty})` : ""}</span><span>${P.price ? rs(t.sub) : "—"}</span></div>
     <div><span>${L.delivery}</span><span>${Number(P.fee) > 0 ? rs(P.fee) : L.free}</span></div>
+    ${sel.disc ? `<div><span>${C.discount} (${esc(sel.coupon)})</span><span>− ${rs(sel.disc)}</span></div>` : ""}
     <div class="t"><span>${L.total}</span><span>${rs(t.total)}</span></div>`;
   $("finfo").innerHTML = `${L.total}<b>${rs(t.total)}</b>`;
 }
 document.addEventListener("click", (e) => {
   const s = e.target.closest("[data-s]"); if (s) { sel.size = s.dataset.s; paint(); return; }
-  const q = e.target.closest("[data-q]"); if (q) { sel.qty = Math.min(20, Math.max(1, sel.qty + Number(q.dataset.q))); paint(); return; }
+  const q = e.target.closest("[data-q]"); if (q) { sel.qty = Math.min(20, Math.max(1, sel.qty + Number(q.dataset.q))); if (sel.coupon) checkCpn(true); paint(); return; }
   const p = e.target.closest("[data-p]"); if (p) { sel.pay = p.dataset.p; paint(); return; }
 });
 $("place").addEventListener("click", async () => {
   if (!P) return;
-  const body = { size: sel.size, qty: sel.qty, pay: sel.pay, name: $("nm").value, phone: $("ph").value, address: $("ad").value, pin: $("pn").value };
+  const body = { size: sel.size, qty: sel.qty, pay: sel.pay, name: $("nm").value, phone: $("ph").value, address: withCity($("ad").value), pin: $("pn").value, coupon: sel.coupon || null };
   const err = (k) => { $("err").textContent = L["e_" + k] || L.e_try; $("err").scrollIntoView({ behavior: "smooth", block: "center" }); };
   if (P.sizes.length && !sel.size) return err("size");
   if (body.name.trim().length < 2) return err("name");
@@ -194,7 +217,8 @@ $("place").addEventListener("click", async () => {
   try {
     const r = await fetch(`${API}?o=${encodeURIComponent(TOK)}&act=place`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok || d.error) { err(d.error === "try_again" ? "try" : d.error || "try"); return; }
+    if (!r.ok || d.error) { if (C.couponErr[d.error]) { sel.coupon = null; sel.disc = 0; paint(); $("err").textContent = typeof C.couponErr[d.error] === "function" ? C.couponErr[d.error](d.min) : C.couponErr[d.error]; return; } err(d.error === "try_again" ? "try" : d.error || "try"); return; }
+    RRC.mine.add((d.keys || [{ key: d.key, t: TOK, title: P.title }]).map((x) => ({ ...x, shop: P.shop })));
     store.set("rr_customer", { name: body.name.trim(), phone: body.phone.trim(), address: body.address.trim(), pin: body.pin.trim() });
     history.replaceState(null, "", `order.html?k=${encodeURIComponent(d.key)}`);
     done(d);
@@ -222,7 +246,9 @@ function done(d) {
   $("main").innerHTML = `<div class="box center"><div class="big">✅</div><h1>${L.thanks}</h1><p class="muted">${L.orderNo(d.id)}</p>
       ${d.pay === "cod" ? `<p>${L.codNote(rs(d.total), esc(d.shop))}</p>` : ""}</div>
     ${d.pay === "upi" ? payBlock(d, d.total) : ""}
-    <div class="box center"><a class="go ghost" href="order.html?k=${encodeURIComponent(d.key)}">📍 ${L.track}</a><p class="muted">${L.save}</p></div>`;
+    <div class="box center"><a class="go ghost" href="order.html?k=${encodeURIComponent(d.key)}">📍 ${L.track}</a>
+      <a class="go ghost" href="myorders.html" style="margin-top:8px">${C.myOrders}</a>
+      ${P?.rshop ? `<a class="go ghost" href="shop.html?r=${encodeURIComponent(P.rshop)}" style="margin-top:8px">${C.more(esc(d.shop))}</a>` : ""}<p class="muted">${L.save}</p></div>`;
   wirePaid(d.key);
 }
 const FLOW = ["placed", "sent_to_supplier", "accepted", "dispatched", "delivered"];
@@ -234,14 +260,29 @@ function renderTrack(o) {
     : `<div class="steps">${FLOW.map((s, i) => `<div class="st ${i < at ? "done" : i === at ? "now" : ""}"><i></i><span>${L.st[s]}</span></div>`).join("")}</div>`;
   const payTxt = o.paid === "paid" ? L.p_paid : o.paid === "claimed" ? L.p_claimed : o.pay === "cod" ? L.p_unpaid_cod : L.p_unpaid_upi;
   $("main").innerHTML = `<div class="box"><p class="muted" style="margin:0">${L.orderNo(o.id)}</p><h1>${esc(o.title)}</h1>
-      <p class="muted" style="margin:0">${[o.size, `× ${o.qty}`].filter(Boolean).map(esc).join(" · ")} · <b>${rs(o.total)}</b> · ${payTxt}</p></div>
+      <p class="muted" style="margin:0">${[o.size, `× ${o.qty}`].filter(Boolean).map(esc).join(" · ")} · <b>${rs(o.total)}</b> · ${payTxt}</p>
+      ${o.items ? `<div class="items"><span class="lbl">${C.items}</span>${o.items.map((x) => `<a href="order.html?k=${encodeURIComponent(x.key)}">${esc(x.title)}${x.size ? ` · ${esc(x.size)}` : ""} × ${x.qty} · ${rs(x.total)} · ${esc(C.st[x.status] || x.status)}</a>`).join("")}<b>${L.total}: ${rs(o.grand)}</b></div>` : ""}</div>
     <div class="box"><span class="lbl">${L.status}</span>${steps}
       ${o.tracking ? `<p class="muted">🚚 ${L.courier}: ${/^https?:/.test(o.tracking) ? `<a href="${esc(o.tracking)}" target="_blank" rel="noopener">${esc(o.tracking)}</a>` : esc(o.tracking)}</p>` : ""}</div>
-    ${o.upi || o.qr ? payBlock(o, o.total) : ""}
+    ${o.upi || o.qr ? payBlock(o, o.items ? o.grand : o.total) : ""}
+    ${o.ret ? `<div class="box"><p style="margin:0">${C.retState[o.ret] || ""}</p></div>` : ""}
+    ${o.review ? `<div class="box"><span class="lbl">${C.yourRating}</span><b>${RRC.stars(o.review.stars)}</b>${o.review.text ? `<div class="desc" style="margin:4px 0 0">${esc(o.review.text)}</div>` : ""}</div>` : ""}
+    ${o.canReview ? `<div class="box" id="rateBox"><span class="lbl">${C.rateT}</span><div class="starsel">${[1, 2, 3, 4, 5].map((n) => `<button data-star="${n}">☆</button>`).join("")}</div>
+      <textarea id="rvText" maxlength="400" placeholder="${C.ratePh}"></textarea><label class="go ghost" style="margin-top:8px">${C.addPhoto}<input type="file" accept="image/*" id="rvPhoto" hidden></label><span class="muted" id="rvPhotoName"></span>
+      <button class="go" id="rvSend" style="margin-top:8px">${C.send}</button></div>` : ""}
+    ${o.canReturn ? `<div class="box" id="retBox"><button class="go ghost" id="retOpen" style="margin:0">${C.retBtn}</button><div id="retForm" hidden>
+      <div class="chips" style="margin:10px 0"><button class="chip on" data-rk="return">${C.retKind.return}</button><button class="chip" data-rk="exchange">${C.retKind.exchange}</button></div>
+      <textarea id="retReason" maxlength="280" placeholder="${C.retReason}"></textarea><input id="retSize" placeholder="${C.retSize}" hidden>
+      <label class="go ghost" style="margin-top:8px">${C.addPhoto}<input type="file" accept="image/*" id="retPhoto" hidden></label><span class="muted" id="retPhotoName"></span>
+      <button class="go" id="retSend" style="margin-top:8px">${C.retSend}</button></div></div>` : ""}
+    <div class="box">${o.t ? `<a class="go ghost" href="order.html?t=${encodeURIComponent(o.t)}" style="margin:0">${C.again}</a>` : ""}
+      ${o.rshop ? `<a class="go ghost" href="shop.html?r=${encodeURIComponent(o.rshop)}" style="margin-top:8px">${C.more(esc(o.shop))}</a>` : ""}
+      <a class="go ghost" href="myorders.html" style="margin-top:8px">${C.myOrders}</a></div>
     <div class="box"><span class="lbl">${L.deliverTo}</span><div class="desc" style="margin:0">${esc(o.name)}\n${esc(o.address)}</div></div>
     ${o.chat ? `<div class="box"><a class="vcbtn" href="${esc(o.chat)}?text=${encodeURIComponent(L.vcTrackMsg(o.id))}" target="_blank" rel="noopener">${L.vcTrack}</a><p class="muted" style="margin:6px 0 0;font-size:12.5px">${L.vcTip}</p></div>` : ""}
     <p class="muted center">${L.save}</p>`;
   wirePaid(KEY);
+  wireTrack(o);
 }
 
 (async () => {
@@ -261,6 +302,86 @@ function renderTrack(o) {
     P = d; renderForm(); endsTick(); setInterval(endsTick, 30000);
   } catch { msg(T.en.e_try); }
 })();
+/* ---------------- cart, discount code, PIN, sharing, size guide ---------------- */
+function modal(html) {
+  let m = document.getElementById("modal");
+  if (!m) { m = document.createElement("div"); m.id = "modal"; document.body.append(m); m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-close]")) m.hidden = true; }); }
+  m.innerHTML = `<div class="mbox">${html}<button class="go ghost" data-close style="margin-top:10px">${C.close}</button></div>`; m.hidden = false;
+}
+function withCity(addr) {
+  if (!PIN) return addr;
+  const a = addr.trim(), low = a.toLowerCase();
+  return low.includes(String(PIN.city || "").toLowerCase()) ? a : `${a}, ${PIN.city}, ${PIN.state}`;
+}
+async function checkCpn(quiet) {
+  const code = ($("cpn")?.value || sel.coupon || "").trim(); if (!code) return;
+  try {
+    const r = await RRC.post("cart=1&act=coupon", { code, items: [{ t: TOK, size: sel.size, qty: sel.qty }] });
+    sel.coupon = r.code; sel.disc = r.discount; $("cpnMsg").textContent = C.couponOk(r.discount);
+  } catch (e) {
+    sel.coupon = null; sel.disc = 0;
+    const m = C.couponErr[e.message]; if (!quiet || m) $("cpnMsg").textContent = typeof m === "function" ? m(e.data?.min) : m || C.tryAgain;
+  }
+  paint();
+}
+function wireForm() {
+  $("guideBtn")?.addEventListener("click", () => modal(`<b>${C.guide}</b>${P.guide.text ? `<div class="desc">${esc(P.guide.text)}</div>` : ""}${P.guide.img ? `<img src="${esc(P.guide.img)}" alt="" style="width:100%;border-radius:10px;margin-top:8px">` : ""}`));
+  $("addCart")?.addEventListener("click", () => {
+    if (P.sizes.length && !sel.size) { $("err").textContent = L.e_size; return; }
+    RRC.cart.add(P.rshop, { t: TOK, title: P.title, price: P.price, size: sel.size, qty: sel.qty, img: P.media.find((m) => m.kind === "image")?.url || null });
+    const n = RRC.cart.count(P.rshop); const v = $("viewCart"); v.textContent = C.viewCart(n); v.hidden = false;
+    $("err").textContent = ""; flash(C.added);
+  });
+  $("cpnBtn")?.addEventListener("click", () => checkCpn(false));
+  $("friend")?.addEventListener("click", async () => {
+    const text = C.friendMsg(`${P.title}${P.price ? ` – ${rs(P.price)}` : ""}`, location.href);
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  });
+  const pn = $("pn");
+  const look = async () => { PIN = null; $("pinInfo").textContent = ""; const r = await RRC.pin(pn.value.trim()); if (r) { PIN = r; $("pinInfo").textContent = C.pinFound(r.city, r.state); } };
+  pn?.addEventListener("input", () => { if (/^\d{6}$/.test(pn.value.trim())) look(); else { PIN = null; $("pinInfo").textContent = ""; } });
+  if (pn && /^\d{6}$/.test(pn.value.trim())) look();
+}
+function flash(t) {
+  let f = document.getElementById("flash");
+  if (!f) { f = document.createElement("div"); f.id = "flash"; document.body.append(f); }
+  f.textContent = t; f.className = "show"; clearTimeout(flash.h); flash.h = setTimeout(() => (f.className = ""), 2600);
+}
+
+/* ---------------- review and return on the tracking page ---------------- */
+function wireTrack(o) {
+  let stars = 0, rvPhoto = null, retPhoto = null, kind = "return";
+  document.querySelectorAll("[data-star]").forEach((b) => b.addEventListener("click", () => {
+    stars = Number(b.dataset.star);
+    document.querySelectorAll("[data-star]").forEach((x) => (x.textContent = Number(x.dataset.star) <= stars ? "★" : "☆"));
+  }));
+  $("rvPhoto")?.addEventListener("change", (e) => { rvPhoto = e.target.files[0] || null; $("rvPhotoName").textContent = rvPhoto ? `✓ ${rvPhoto.name}` : ""; });
+  $("rvSend")?.addEventListener("click", async () => {
+    if (!stars) { flash(C.rateT); return; }
+    const b = $("rvSend"); b.disabled = true; b.textContent = rvPhoto ? C.uploading : C.send;
+    try {
+      const photo = rvPhoto ? await RRC.photo(KEY, "review", rvPhoto) : null;
+      await RRC.post(`k=${encodeURIComponent(KEY)}&act=review`, { stars, text: $("rvText").value, photo });
+      $("rateBox").innerHTML = `<p style="margin:0"><b>${C.rateThanks}</b></p>`;
+    } catch { flash(C.tryAgain); b.disabled = false; b.textContent = C.send; }
+  });
+  $("retOpen")?.addEventListener("click", () => { $("retForm").hidden = false; $("retOpen").hidden = true; });
+  document.querySelectorAll("[data-rk]").forEach((b) => b.addEventListener("click", () => {
+    kind = b.dataset.rk; document.querySelectorAll("[data-rk]").forEach((x) => x.classList.toggle("on", x === b)); $("retSize").hidden = kind !== "exchange";
+  }));
+  $("retPhoto")?.addEventListener("change", (e) => { retPhoto = e.target.files[0] || null; $("retPhotoName").textContent = retPhoto ? `✓ ${retPhoto.name}` : ""; });
+  $("retSend")?.addEventListener("click", async () => {
+    const reason = $("retReason").value.trim(); if (reason.length < 3) { flash(C.retReason); return; }
+    const b = $("retSend"); b.disabled = true; b.textContent = retPhoto ? C.uploading : C.retSend;
+    try {
+      const photo = retPhoto ? await RRC.photo(KEY, "return", retPhoto) : null;
+      await RRC.post(`k=${encodeURIComponent(KEY)}&act=return`, { kind, reason, size: $("retSize").value || null, photo });
+      $("retBox").innerHTML = `<p style="margin:0"><b>${C.retThanks}</b></p>`;
+    } catch { flash(C.tryAgain); b.disabled = false; b.textContent = C.retSend; }
+  });
+}
+
 // Countdown: how long the product stays on sale.
 function endsTick() {
   const el = document.getElementById("ends"); if (!el || !P?.ends) return;

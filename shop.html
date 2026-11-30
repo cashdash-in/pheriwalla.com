@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://obgedilcyvaaewpvvdzi.supabase.co" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Shop</title>
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --brand:#0f766e; --brand-soft:#e6f4f1; --bg:#f6f7f8; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif; color:var(--ink); background:var(--bg); padding-bottom:80px; }
+  header { background:var(--brand); color:#fff; padding:14px 16px; display:flex; gap:12px; align-items:center; position:sticky; top:0; z-index:5; }
+  header img { width:44px; height:44px; border-radius:12px; object-fit:cover; background:#fff; }
+  header h1 { margin:0; font-size:19px; } header p { margin:2px 0 0; font-size:13px; opacity:.9; }
+  .bar { max-width:980px; margin:0 auto; padding:12px 12px 0; display:grid; gap:8px; }
+  .bar input { width:100%; font:inherit; font-size:15px; padding:11px 12px; border:1px solid var(--line); border-radius:12px; }
+  .grid { max-width:980px; margin:0 auto; padding:12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; cursor:pointer; display:flex; flex-direction:column; text-align:left; padding:0; font:inherit; color:inherit; }
+  .pic { position:relative; aspect-ratio:4/5; background:#eef0f2; } .pic img { width:100%; height:100%; object-fit:cover; display:block; }
+  .price { position:absolute; right:6px; top:6px; background:#b91c1c; color:#fff; font-weight:700; font-size:13.5px; padding:3px 8px; border-radius:999px; }
+  .timer { position:absolute; right:6px; bottom:6px; background:rgba(17,24,39,.78); color:#fff; font-size:11.5px; font-weight:600; padding:3px 7px; border-radius:999px; }
+  .timer.soon { background:#b91c1c; }
+  .info { padding:9px 10px 11px; } .info b { font-size:14px; display:block; } .info small { color:var(--muted); font-size:12.5px; } .info .st { color:#b45309; font-size:12.5px; }
+  .empty { text-align:center; color:var(--muted); padding:40px 16px; grid-column:1/-1; }
+  .foot { position:fixed; left:0; right:0; bottom:0; display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--line); }
+  .foot a { flex:1; text-align:center; text-decoration:none; font-weight:700; border-radius:12px; padding:12px; font-size:15px; }
+  .foot .c { background:var(--brand); color:#fff; } .foot .m { border:1.5px solid var(--brand); color:var(--brand); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><img id="logo" alt="" hidden><div><h1 id="name">…</h1><p id="sub"></p></div></header>
+<div class="bar"><input id="q" type="search"></div>
+<div class="grid" id="grid"></div>
+<div class="foot"><a class="m" id="mine" href="myorders.html" hidden></a><a class="m" id="chat" hidden>💬 WhatsApp</a><a class="c" id="cartBtn" hidden></a></div>
+<script src="lib/themes.js"></script>
+<script src="lib/cust.js"></script>
+<script>
+"use strict";
+const R = new URLSearchParams(location.search).get("r") || "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rs = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const SUB = { en: (n) => `${n} products available`, hi: (n) => `${n} प्रोडक्ट उपलब्ध`, mr: (n) => `${n} प्रॉडक्ट उपलब्ध` };
+const GONE = { en: "This shop isn’t available right now.", hi: "यह दुकान अभी उपलब्ध नहीं है।", mr: "हे दुकान आत्ता उपलब्ध नाही." };
+let D = null, LG = "en", C = RRC.S.en;
+
+function left(iso) {
+  if (!iso || iso === "infinity") return null;
+  const ms = new Date(iso).getTime() - Date.now(); if (ms <= 0) return null;
+  const m = Math.floor(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return { t: `⏳ ${d ? `${d}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${Math.max(1, m)}m`}`, soon: ms < 86400000 };
+}
+function grid() {
+  const q = $("q").value.trim().toLowerCase();
+  const list = D.products.filter((p) => !q || `${p.title} ${p.code} ${p.desc || ""}`.toLowerCase().includes(q) || String(p.price).includes(q));
+  $("grid").innerHTML = list.length ? list.map((p) => {
+    const lf = left(p.live_until);
+    return `<button class="card" data-k="${p.key}"><div class="pic"><img src="${esc(p.img)}" alt="" loading="lazy"><span class="price">${rs(p.price)}</span>${lf ? `<span class="timer${lf.soon ? " soon" : ""}">${lf.t}</span>` : ""}</div>
+      <div class="info"><b>${esc(p.title)}</b><small>${esc([p.code, (p.sizes || []).join(" · ")].filter(Boolean).join(" · "))}</small>${p.stars ? `<div class="st">${RRC.stars(p.stars)} ${p.stars}</div>` : ""}</div></button>`;
+  }).join("") : `<div class="empty">${C.noProducts}</div>`;
+}
+function foot() {
+  const n = RRC.cart.count(R);
+  $("cartBtn").textContent = C.viewCart(n); $("cartBtn").href = `cart.html?r=${encodeURIComponent(R)}`; $("cartBtn").hidden = !n;
+  $("mine").textContent = C.myOrders; $("mine").hidden = !RRC.mine.list().length;
+  $("chat").href = D.chat; $("chat").hidden = !D.chat || (!!n && !!RRC.mine.list().length);
+}
+$("grid").addEventListener("click", async (e) => {
+  const c = e.target.closest("[data-k]"); if (!c) return;
+  c.style.opacity = ".6";
+  try { const r = await RRC.post(`rs=${encodeURIComponent(R)}&act=link`, { key: Number(c.dataset.k) }); location.href = `order.html?t=${encodeURIComponent(r.t)}`; }
+  catch { c.style.opacity = ""; alert(C.tryAgain); }
+});
+$("q").addEventListener("input", () => D && grid());
+(async () => {
+  try {
+    const r = await fetch(`${RRC.API}?rs=${encodeURIComponent(R)}`);
+    if (!r.ok) throw 0;
+    D = await r.json();
+    LG = RRC.lang(D.lang); C = RRC.S[LG] || RRC.S.en; document.documentElement.lang = LG;
+    window.RRThemes?.apply(D.theme, LG);
+    document.querySelector("header").append(RRC.langBar(LG));
+    document.title = D.shop; $("name").textContent = D.shop; $("sub").textContent = (SUB[LG] || SUB.en)(D.products.length);
+    if (D.logo) { $("logo").src = D.logo; $("logo").hidden = false; }
+    $("q").placeholder = C.search;
+    grid(); foot(); setInterval(grid, 60000);
+  } catch { $("name").textContent = GONE[RRC.lang("en")] || GONE.en; $("q").hidden = true; }
+})();
+</script>
+</body>
+</html>

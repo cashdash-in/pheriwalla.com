@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://obgedilcyvaaewpvvdzi.supabase.co" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="robots" content="noindex">
+<title>My orders</title>
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --brand:#0f766e; --bg:#f6f7f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--brand); color:#fff; padding:14px 16px; display:flex; align-items:center; gap:10px; position:sticky; top:0; }
+  header h1 { margin:0; font-size:18px; }
+  main { max-width:640px; margin:0 auto; padding:12px; display:grid; gap:10px; }
+  .o { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:grid; gap:6px; font-size:14px; }
+  .o .top { display:flex; justify-content:space-between; gap:8px; } .o .st { font-weight:700; color:var(--brand); white-space:nowrap; }
+  .o small { color:var(--muted); } .btns { display:flex; gap:8px; }
+  .btns a { flex:1; text-align:center; text-decoration:none; font-weight:700; border-radius:10px; padding:10px; font-size:14px; border:1.5px solid var(--brand); color:var(--brand); }
+  .btns a.p { background:var(--brand); color:#fff; }
+  .empty { text-align:center; color:var(--muted); padding:40px 16px; }
+</style>
+</head>
+<body>
+<header><h1 id="h"></h1></header>
+<main id="main"><div class="empty">…</div></main>
+<script src="lib/cust.js"></script>
+<script>
+"use strict";
+const LG = RRC.lang("en"), C = RRC.S[LG] || RRC.S.en;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rs = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+document.documentElement.lang = LG;
+document.getElementById("h").textContent = C.myOrders;
+document.querySelector("header").append(RRC.langBar(LG));
+(async () => {
+  const mine = RRC.mine.list(), main = document.getElementById("main");
+  if (!mine.length) { main.innerHTML = `<div class="empty">${C.myEmpty}</div>`; return; }
+  try {
+    const r = await fetch(`${RRC.API}?ks=${mine.map((x) => x.key).join(",")}`, { cache: "no-store" });
+    const { orders } = await r.json();
+    if (!orders?.length) { main.innerHTML = `<div class="empty">${C.myEmpty}</div>`; return; }
+    main.innerHTML = orders.map((o) => `<div class="o"><div class="top"><b>${esc(o.title)}</b><span class="st">${esc(C.st[o.status] || o.status)}</span></div>
+      <small>${esc([o.shop, o.size, `× ${o.qty}`, rs(o.total), new Date(o.at).toLocaleDateString(LG + "-IN", { day: "numeric", month: "short" })].filter(Boolean).join(" · "))}</small>
+      <div class="btns"><a class="p" href="order.html?k=${encodeURIComponent(o.key)}">📍 ${C.track}</a>${o.t ? `<a href="order.html?t=${encodeURIComponent(o.t)}">${C.again}</a>` : ""}</div></div>`).join("");
+  } catch { main.innerHTML = `<div class="empty">${C.tryAgain}</div>`; }
+})();
+</script>
+</body>
+</html>

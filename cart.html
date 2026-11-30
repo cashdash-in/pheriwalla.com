@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://obgedilcyvaaewpvvdzi.supabase.co" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="robots" content="noindex">
+<title>Cart</title>
+<style>
+  :root { --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --brand:#0f766e; --brand-soft:#e6f4f1; --bg:#f6f7f8; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif; color:var(--ink); background:var(--bg); padding-bottom:100px; }
+  header { background:var(--brand); color:#fff; padding:14px 16px; display:flex; gap:10px; align-items:center; position:sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size:18px; } header a { color:#fff; font-size:13px; }
+  main { max-width:640px; margin:0 auto; padding:12px; display:grid; gap:10px; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; display:grid; gap:10px; }
+  .lbl { font-weight:700; font-size:14.5px; }
+  .it { display:flex; gap:10px; align-items:center; border-top:1px solid #eef0f2; padding-top:10px; } .it:first-of-type { border-top:0; padding-top:0; }
+  .it img { width:58px; height:72px; object-fit:cover; border-radius:8px; background:#eef0f2; flex:none; }
+  .it div { flex:1; min-width:0; font-size:14px; } .it small { color:var(--muted); display:block; }
+  .qty { display:inline-flex; align-items:center; gap:8px; margin-top:4px; } .qty button { width:28px; height:28px; border-radius:8px; border:1px solid var(--line); background:#fff; font-size:16px; cursor:pointer; }
+  .rm { border:0; background:none; color:#b91c1c; font:inherit; font-size:13px; cursor:pointer; }
+  input, textarea { font:inherit; font-size:15px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; width:100%; }
+  textarea { min-height:70px; resize:vertical; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; } .chip { border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:10px 14px; font:inherit; font-size:14.5px; cursor:pointer; }
+  .chip.on { border-color:var(--brand); background:var(--brand-soft); font-weight:700; }
+  .sum div { display:flex; justify-content:space-between; font-size:14.5px; } .sum .t { font-weight:800; font-size:17px; border-top:1px solid var(--line); padding-top:8px; }
+  .muted { color:var(--muted); font-size:13px; } .err { color:#b91c1c; font-size:14px; min-height:1px; }
+  .go { background:var(--brand); color:#fff; border:0; border-radius:12px; padding:14px; font-size:16px; font-weight:800; cursor:pointer; font-family:inherit; width:100%; text-decoration:none; text-align:center; display:block; }
+  .go.ghost { background:#fff; color:var(--brand); border:1.5px solid var(--brand); }
+  .go:disabled { opacity:.55; }
+  .foot { position:fixed; left:0; right:0; bottom:0; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--line); }
+  .foot .in { max-width:640px; margin:0 auto; display:flex; gap:10px; align-items:center; } .foot .in div { flex:1; font-size:13px; color:var(--muted); } .foot .in b { display:block; color:var(--ink); font-size:18px; }
+  .foot .go { width:auto; padding:13px 22px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header><h1 id="h">…</h1></header>
+<main id="main"></main>
+<div class="foot" id="foot" hidden><div class="in"><div id="fsum"></div><button class="go" id="place"></button></div></div>
+<script src="lib/themes.js"></script>
+<script src="lib/cust.js"></script>
+<script>
+"use strict";
+const R = new URLSearchParams(location.search).get("r") || "";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rs = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
+const F = {
+  en: { name: "Full name", phone: "WhatsApp / mobile number (10 digits)", addr: "House / flat, street, area, city", pin: "PIN code", details: "Delivery details", pay: "Payment", cod: "💵 Cash on delivery", upi: "📱 Pay by UPI", total: "Total", terms: (u) => `By placing this order, you agree to our <a href="${u}" target="_blank" rel="noopener">terms</a>.`,
+    e: { name: "Please enter your name.", phone: "Please enter a valid 10-digit mobile number.", address: "Please enter your full address and a 6-digit PIN code.", pay: "Please choose how you would like to pay.", sold_out: "Sorry, one of these products has just sold out. Please remove it and try again.", slow: "You have placed several orders just now. Please wait a few minutes.", gone: "One of these products is no longer available. Please remove it.", size: "Please choose a size for each product.", try: "Sorry, something went wrong. Please try again." }, placing: "Placing your order…", back: "← Continue shopping" },
+  hi: { name: "पूरा नाम", phone: "WhatsApp / मोबाइल नंबर (10 अंक)", addr: "मकान / फ़्लैट, गली, इलाका, शहर", pin: "पिन कोड", details: "डिलीवरी का पता", pay: "भुगतान", cod: "💵 कैश ऑन डिलीवरी", upi: "📱 UPI से भुगतान", total: "कुल", terms: (u) => `ऑर्डर करके आप हमारी <a href="${u}" target="_blank" rel="noopener">शर्तें</a> मानते हैं।`,
+    e: { name: "कृपया अपना नाम लिखें।", phone: "कृपया सही 10 अंकों का मोबाइल नंबर लिखें।", address: "कृपया पूरा पता और 6 अंकों का पिन कोड लिखें।", pay: "कृपया भुगतान का तरीका चुनें।", sold_out: "क्षमा करें, इनमें से एक प्रोडक्ट अभी बिक गया। कृपया उसे हटाकर फिर कोशिश करें।", slow: "आपने अभी कई ऑर्डर किए हैं। कृपया कुछ मिनट रुकें।", gone: "इनमें से एक प्रोडक्ट अब उपलब्ध नहीं है। कृपया उसे हटाएँ।", size: "कृपया हर प्रोडक्ट का साइज़ चुनें।", try: "क्षमा करें, कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।" }, placing: "आपका ऑर्डर हो रहा है…", back: "← और खरीदारी करें" },
+  mr: { name: "पूर्ण नाव", phone: "WhatsApp / मोबाइल नंबर (10 अंक)", addr: "घर / फ्लॅट, रस्ता, परिसर, शहर", pin: "पिन कोड", details: "डिलिव्हरीचा पत्ता", pay: "पेमेंट", cod: "💵 कॅश ऑन डिलिव्हरी", upi: "📱 UPI ने पेमेंट", total: "एकूण", terms: (u) => `ऑर्डर करून तुम्ही आमच्या <a href="${u}" target="_blank" rel="noopener">अटी</a> मान्य करता.`,
+    e: { name: "कृपया तुमचे नाव लिहा.", phone: "कृपया योग्य 10 अंकी मोबाइल नंबर लिहा.", address: "कृपया पूर्ण पत्ता आणि 6 अंकी पिन कोड लिहा.", pay: "कृपया पेमेंटची पद्धत निवडा.", sold_out: "क्षमस्व, यातील एक प्रॉडक्ट आत्ताच विकला गेला. कृपया तो काढून पुन्हा प्रयत्न करा.", slow: "तुम्ही आत्ता अनेक ऑर्डर केल्या आहेत. कृपया काही मिनिटे थांबा.", gone: "यातील एक प्रॉडक्ट आता उपलब्ध नाही. कृपया तो काढा.", size: "कृपया प्रत्येक प्रॉडक्टचा साइज निवडा.", try: "क्षमस्व, काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा." }, placing: "तुमची ऑर्डर होत आहे…", back: "← आणखी खरेदी करा" },
+};
+let LG = "en", C = RRC.S.en, X = F.en, S = null, pay = null, coupon = null, disc = 0, PIN = null;
+const items = () => RRC.cart.items(R);
+
+function render() {
+  const v = items(), saved = RRC.get("rr_customer") || {};
+  $("h").textContent = `${C.cart}${S?.shop ? ` · ${S.shop}` : ""}`;
+  if (!v.length) {
+    $("main").innerHTML = `<div class="box"><p>${C.cartEmpty}</p><a class="go ghost" href="shop.html?r=${encodeURIComponent(R)}">${X.back}</a></div>`;
+    $("foot").hidden = true; return;
+  }
+  $("main").innerHTML = `<div class="box" id="its">${v.map((x, i) => `<div class="it"><img src="${esc(x.img || "")}" alt=""><div><b>${esc(x.title)}</b><small>${x.size ? esc(x.size) + " · " : ""}${rs(x.price)}</small>
+      <span class="qty"><button data-d="${i}:-1">−</button><b>${x.qty}</b><button data-d="${i}:1">+</button></span></div><button class="rm" data-rm="${i}">${C.remove}</button></div>`).join("")}
+      <a class="go ghost" href="shop.html?r=${encodeURIComponent(R)}">${X.back}</a></div>
+    <div class="box"><span class="lbl">${X.details}</span>
+      <input id="nm" autocomplete="name" placeholder="${X.name}" value="${esc(saved.name || "")}">
+      <input id="ph" inputmode="tel" autocomplete="tel" placeholder="${X.phone}" value="${esc(saved.phone || "")}">
+      <textarea id="ad" autocomplete="street-address" placeholder="${X.addr}">${esc(saved.address || "")}</textarea>
+      <div class="two"><input id="pn" inputmode="numeric" maxlength="6" placeholder="${X.pin}" value="${esc(saved.pin || "")}"><span class="muted" id="pinInfo"></span></div></div>
+    ${S?.coupons ? `<div class="box"><span class="lbl">${C.coupon}</span><div class="two"><input id="cpn" autocapitalize="characters" placeholder="DIWALI50" value="${esc(coupon || "")}"><button class="go ghost" id="cpnBtn">${C.apply}</button></div><p class="muted" id="cpnMsg"></p></div>` : ""}
+    <div class="box"><span class="lbl">${X.pay}</span><div class="chips"><button class="chip ${pay === "cod" ? "on" : ""}" data-p="cod">${X.cod}</button>${S?.upi ? `<button class="chip ${pay === "upi" ? "on" : ""}" data-p="upi">${X.upi}</button>` : ""}</div></div>
+    <div class="box sum" id="sum"></div>
+    ${S?.terms ? `<p class="muted">${X.terms(esc(S.terms))}</p>` : ""}<div class="err" id="err"></div>`;
+  sum();
+  const pn = $("pn");
+  const look = async () => { PIN = null; $("pinInfo").textContent = ""; const r = await RRC.pin(pn.value.trim()); if (r) { PIN = r; $("pinInfo").textContent = C.pinFound(r.city, r.state); } };
+  pn.addEventListener("input", () => { if (/^\d{6}$/.test(pn.value.trim())) look(); });
+  if (/^\d{6}$/.test(pn.value.trim())) look();
+  $("cpnBtn")?.addEventListener("click", () => applyCpn(false));
+  $("place").textContent = C.checkout; $("foot").hidden = false;
+}
+function sum() {
+  const v = items(), sub = v.reduce((a, x) => a + Number(x.price) * x.qty, 0), fee = Number(S?.fee || 0), total = Math.max(0, sub + fee - disc);
+  $("sum").innerHTML = `<div><span>${C.subtotal} (${v.reduce((a, x) => a + x.qty, 0)})</span><span>${rs(sub)}</span></div>
+    <div><span>${C.oneFee}</span><span>${fee ? rs(fee) : "—"}</span></div>${disc ? `<div><span>${C.discount} (${esc(coupon)})</span><span>− ${rs(disc)}</span></div>` : ""}
+    <div class="t"><span>${X.total}</span><span>${rs(total)}</span></div>`;
+  $("fsum").innerHTML = `${X.total}<b>${rs(total)}</b>`;
+}
+async function applyCpn(quiet) {
+  const code = ($("cpn")?.value || coupon || "").trim(); if (!code) return;
+  try {
+    const r = await RRC.post("cart=1&act=coupon", { code, items: items().map((x) => ({ t: x.t, size: x.size, qty: x.qty })) });
+    coupon = r.code; disc = r.discount; $("cpnMsg").textContent = C.couponOk(r.discount);
+  } catch (e) {
+    coupon = null; disc = 0; const m = C.couponErr[e.message];
+    if (!quiet || m) $("cpnMsg").textContent = typeof m === "function" ? m(e.data?.min) : m || C.tryAgain;
+  }
+  sum();
+}
+document.addEventListener("click", (e) => {
+  const d = e.target.closest("[data-d]");
+  if (d) { const [i, k] = d.dataset.d.split(":").map(Number); const v = items(); v[i].qty = Math.min(20, Math.max(1, v[i].qty + k)); RRC.cart.save(R, v); keep(); render(); if (coupon) applyCpn(true); return; }
+  const rm = e.target.closest("[data-rm]");
+  if (rm) { const v = items(); v.splice(Number(rm.dataset.rm), 1); RRC.cart.save(R, v); keep(); render(); if (coupon) applyCpn(true); return; }
+  const p = e.target.closest("[data-p]");
+  if (p) { pay = p.dataset.p; document.querySelectorAll("[data-p]").forEach((b) => b.classList.toggle("on", b === p)); }
+});
+// typed details survive a re-draw
+function keep() {
+  if (!$("nm")) return;
+  RRC.put("rr_customer", { ...(RRC.get("rr_customer") || {}), name: $("nm").value, phone: $("ph").value, address: $("ad").value, pin: $("pn").value });
+}
+$("place").addEventListener("click", async () => {
+  const err = (k) => { $("err").textContent = X.e[k] || X.e.try; $("err").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  const name = $("nm").value.trim(), phone = $("ph").value.trim(), pin = $("pn").value.trim();
+  let address = $("ad").value.trim();
+  if (name.length < 2) return err("name");
+  if (!/^(?:\+?91|0)?[6-9]\d{9}$/.test(phone.replace(/[\s-]/g, ""))) return err("phone");
+  if (address.length < 8 || !/^[1-9]\d{5}$/.test(pin)) return err("address");
+  if (!pay) return err("pay");
+  if (PIN && !address.toLowerCase().includes(String(PIN.city).toLowerCase())) address = `${address}, ${PIN.city}, ${PIN.state}`;
+  const b = $("place"); b.disabled = true; b.textContent = X.placing; $("err").textContent = "";
+  try {
+    const d = await RRC.post("cart=1&act=place", { items: items().map((x) => ({ t: x.t, size: x.size, qty: x.qty })), name, phone, address, pin, pay, coupon });
+    RRC.put("rr_customer", { name, phone, address: $("ad").value.trim(), pin });
+    RRC.mine.add((d.keys || []).map((x) => ({ ...x, shop: d.shop })));
+    RRC.cart.save(R, []);
+    location.href = `order.html?k=${encodeURIComponent(d.key)}`;
+  } catch (e) {
+    const m = C.couponErr[e.message];
+    if (m) { coupon = null; disc = 0; sum(); $("err").textContent = typeof m === "function" ? m(e.data?.min) : m; }
+    else err(e.message);
+  } finally { b.disabled = false; b.textContent = C.checkout; }
+});
+(async () => {
+  const v = items();
+  LG = RRC.lang("en");
+  if (v.length) {
+    try {
+      const r = await fetch(`${RRC.API}?o=${encodeURIComponent(v[0].t)}`); S = await r.json();
+      LG = RRC.lang(S.lang); window.RRThemes?.apply(S.theme, LG);
+      if (!S.upi) pay = "cod";
+    } catch {}
+  }
+  C = RRC.S[LG] || RRC.S.en; X = F[LG] || F.en; document.documentElement.lang = LG;
+  document.querySelector("header").append(RRC.langBar(LG));
+  render();
+})();
+</script>
+</body>
+</html>
