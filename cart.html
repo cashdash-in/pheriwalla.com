@@ -45,7 +45,7 @@
 <script src="lib/cust.js"></script>
 <script>
 "use strict";
-const R = new URLSearchParams(location.search).get("r") || "";
+const R = (new URLSearchParams(location.search).get("r") || "").split("-").pop();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rs = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");

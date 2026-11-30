@@ -228,7 +228,7 @@ const T = {
 const DAYS = [0, 1, 3, 7]; // 0 = everything live now
 const $ = (id) => document.getElementById(id);
 // the link's key; opened from the home-screen icon, the page uses the one saved last time
-const tok = new URLSearchParams(location.search).get("c") || location.hash.slice(1) || (() => { try { return localStorage.getItem("rr_cat_tok") || ""; } catch { return ""; } })();
+const tok = (new URLSearchParams(location.search).get("c") || "").split("-").pop() || location.hash.slice(1) || (() => { try { return localStorage.getItem("rr_cat_tok") || ""; } catch { return ""; } })();
 let L = T.en, data = null, days = 0, ver = null;
 const picked = new Set();
 

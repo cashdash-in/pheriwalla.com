@@ -81,7 +81,7 @@
 <script>
 const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
 const qs = new URLSearchParams(location.search);
-const TOK = qs.get("t"), KEY = qs.get("k");
+const TOK = (qs.get("t") || "").split("-").pop() || null, KEY = qs.get("k");
 const T = {
   en: { vcSee: "📹 See it on a video call", vcSeeMsg: (c, t) => `Hello! I'm interested in ${c} – ${t}. Could you please show it to me on a quick WhatsApp video call? Thank you.`, vcTrack: "📹 Video call the seller", vcTrackMsg: (id) => `Hello! Could we have a quick WhatsApp video call about my order #${id}? Thank you.`, vcTip: "This opens WhatsApp. Then tap the 📹 video button at the top of the chat.", ends: (t) => `⏳ Offer ends in ${t}`, endsNow: "⏳ Offer ending now", dh: (d, h) => `${d}d ${h}h`, hm: (h, m) => `${h}h ${m}m`, mm: (m) => `${m}m`, sub: "Secure order page", chat: "💬 Chat", size: "Select size", qty: "Quantity", details: "Delivery details", name: "Full name", phone: "WhatsApp / mobile number (10 digits)",
     addr: "House / flat, street, area, city", pin: "PIN code", pay: "Payment", cod: "Cash on delivery", upi: "Pay by UPI", price: "Price", delivery: "Delivery", free: "Free", total: "Total",

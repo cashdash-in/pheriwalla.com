@@ -58,7 +58,7 @@ const L = T[lang] || T.en;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rs = (n) => "₹" + Number(n).toLocaleString("en-IN");
-const code = new URLSearchParams(location.search).get("s") || "";
+const code = (new URLSearchParams(location.search).get("s") || "").split("-").pop();
 let D = null, size = null;
 
 function left(iso) {

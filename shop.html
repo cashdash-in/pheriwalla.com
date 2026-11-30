@@ -38,7 +38,7 @@
 <script src="lib/cust.js"></script>
 <script>
 "use strict";
-const R = new URLSearchParams(location.search).get("r") || "";
+const R = (new URLSearchParams(location.search).get("r") || "").split("-").pop();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rs = (n) => "₹" + Number(n).toLocaleString("en-IN");
@@ -63,14 +63,14 @@ function grid() {
 }
 function foot() {
   const n = RRC.cart.count(R);
-  $("cartBtn").textContent = C.viewCart(n); $("cartBtn").href = `cart.html?r=${encodeURIComponent(R)}`; $("cartBtn").hidden = !n;
+  $("cartBtn").textContent = C.viewCart(n); $("cartBtn").href = `cart.html?r=${encodeURIComponent(RRC.slug(D?.shop, R))}`; $("cartBtn").hidden = !n;
   $("mine").textContent = C.myOrders; $("mine").hidden = !RRC.mine.list().length;
   $("chat").href = D.chat; $("chat").hidden = !D.chat || (!!n && !!RRC.mine.list().length);
 }
 $("grid").addEventListener("click", async (e) => {
   const c = e.target.closest("[data-k]"); if (!c) return;
   c.style.opacity = ".6";
-  try { const r = await RRC.post(`rs=${encodeURIComponent(R)}&act=link`, { key: Number(c.dataset.k) }); location.href = `order.html?t=${encodeURIComponent(r.t)}`; }
+  try { const r = await RRC.post(`rs=${encodeURIComponent(R)}&act=link`, { key: Number(c.dataset.k) }); location.href = `order.html?t=${encodeURIComponent(RRC.slug(D?.shop, r.t))}`; }
   catch { c.style.opacity = ""; alert(C.tryAgain); }
 });
 $("q").addEventListener("input", () => D && grid());
