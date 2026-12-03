@@ -60,6 +60,12 @@
   .funnel em { align-self:center; color:var(--muted); font-style:normal; }
   .empty, .err { text-align:center; color:var(--muted); padding:48px 24px; font-size:15px; line-height:1.5; }
   .muted { color:var(--muted); font-size:13px; }
+  #ppl { padding:0 16px 8px; } #ppl .box { margin:0; }
+  #ppl input { width:100%; box-sizing:border-box; font:inherit; font-size:15px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin:8px 0; }
+  .pp { border-top:1px solid var(--line); padding:10px 0; font-size:14px; line-height:1.45; }
+  .pp b { font-size:15px; } .pp a { color:inherit; } .pp .st { font-size:12px; border-radius:999px; padding:1px 8px; background:#eef2f1; margin-left:6px; }
+  .pp .st.w { background:#fff4d6; } .pp .st.x { background:#fde2e1; }
+  .chip.on { background:var(--ink); color:#fff; }
 </style>
 </head>
 <body>
@@ -68,6 +74,8 @@
   <p><span id="who"></span><span class="live"><i class="dot" id="dot"></i><span id="upd"></span></span><a id="cat" hidden></a></p>
 </header>
 <div class="bar" id="days"></div>
+<div class="bar" id="pplBar" hidden><button class="chip" id="pplBtn">👥 Everyone who joined</button></div>
+<section id="ppl" hidden></section>
 <main id="main"><div class="empty" id="loading">…</div></main>
 
 <script>
@@ -259,6 +267,42 @@ function renderAdmin(d) {
     ${topList(L.signups, d.signups, (r) => `${esc(r.name)}<small>${L.kind[r.kind]} · ${esc(r.status || "")}</small>`, (r) => ago(r.created_at))}`;
 }
 
+// Admin: everyone who joined, with phone (tap to chat), status, which suppliers, last seen.
+let PPL = null, pplTab = "suppliers";
+const ST = (v) => { const s2 = String(v || ""); const cls = /pend|wait|new|start|ask|await/i.test(s2) ? "w" : /block|reject|paus|declin/i.test(s2) ? "x" : ""; return s2 ? `<span class="st ${cls}">${esc(s2)}</span>` : ""; };
+const day = (iso) => iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const tel = (p) => `<a href="https://wa.me/${esc(p)}" target="_blank" rel="noopener">+${esc(p)}</a>`;
+function pplRow(r) {
+  const seen = r.seen ? ` · last message ${ago(r.seen)}` : "";
+  if (pplTab === "suppliers") return `<div class="pp"><b>${esc(r.name)}</b> <small class="muted">${esc(r.code || "")}</small>${ST(r.status)}<br>${tel(r.phone)}<br><span class="muted">Joined ${day(r.joined)}${seen}</span><br><span class="muted">${r.resellers} resellers${r.waiting ? ` · ${r.waiting} waiting` : ""} · ${r.live} live photos/videos</span></div>`;
+  if (pplTab === "resellers") return `<div class="pp"><b>${esc(r.name)}</b>${r.person && r.person !== r.name ? ` <small class="muted">(${esc(r.person)})</small>` : ""}${ST(r.status)}<br>${tel(r.phone)}<br><span class="muted">Joined ${day(r.joined)}${seen} · ${r.orders} order${r.orders === 1 ? "" : "s"}</span><br><span class="muted">Suppliers: ${(r.suppliers || []).map((x) => `${esc(x.name)} (${esc(x.code)})${x.status !== "approved" ? ` – ${esc(x.status)}` : ""}`).join(", ") || "none yet"}</span></div>`;
+  return `<div class="pp"><b>${esc(r.name || "No name yet")}</b>${ST(r.status)}<br>${tel(r.phone)}<br><span class="muted">${esc(r.role || "")} · started ${day(r.joined)}${seen}</span></div>`;
+}
+function pplPaint() {
+  const q = ($("pplQ")?.value || "").toLowerCase();
+  const all = PPL[pplTab] || [];
+  const rows = all.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+  $("pplL").innerHTML = rows.map(pplRow).join("") || `<p class="muted">Nobody here yet.</p>`;
+  $("pplN").textContent = `${rows.length} of ${all.length}`;
+}
+async function showPeople() {
+  const box = $("ppl");
+  if (!box.hidden) { box.hidden = true; $("pplBtn").classList.remove("on"); return; }
+  box.hidden = false; $("pplBtn").classList.add("on"); box.innerHTML = `<div class="box"><p class="muted">Loading…</p></div>`;
+  try {
+    const r = await fetch(`${API}?a=${encodeURIComponent(A)}&act=people`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    PPL = await r.json();
+  } catch { box.innerHTML = `<div class="box"><p class="muted">Couldn't load the list. Please try again.</p></div>`; return; }
+  const tabs = [["suppliers", "Suppliers"], ["resellers", "Resellers"], ["unfinished", "Not finished"]];
+  box.innerHTML = `<div class="box"><h2>👥 Everyone who joined</h2><div class="bar" style="padding:0" id="pplT">${tabs.map(([k, t]) => `<button class="chip ${k === pplTab ? "on" : ""}" data-t="${k}">${t} (${(PPL[k] || []).length})</button>`).join("")}</div>
+    <input id="pplQ" placeholder="Search name, phone, code or supplier"><p class="muted" id="pplN"></p><div id="pplL"></div></div>`;
+  $("pplT").onclick = (e) => { const b = e.target.closest("[data-t]"); if (!b) return; pplTab = b.dataset.t; $("pplT").querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b)); pplPaint(); };
+  $("pplQ").oninput = pplPaint;
+  pplPaint();
+}
+$("pplBtn").addEventListener("click", showPeople);
+
 function render() {
   const d = data;
   L = { ...T.en, ...(T[d.lang] || {}) };
@@ -266,6 +310,7 @@ function render() {
   $("title").textContent = L.title[d.role] + (d.name && d.role !== "admin" ? ` · ${d.name}` : "");
   const rt = d.rating;
   $("who").textContent = rt ? `${L.rating}: ${rt.stars ? "★" + Number(rt.stars).toFixed(1) : L.newr}` : "";
+  if (A) $("pplBar").hidden = false;
   if (A) { $("cat").hidden = false; $("cat").href = `invite.html?a=${encodeURIComponent(A)}`; $("cat").textContent = "📨 Invite suppliers →"; }
   if (C) { $("cat").hidden = false; $("cat").href = `./?c=${encodeURIComponent(C)}`; $("cat").textContent = L.cat; }
   $("days").innerHTML = DAYS.map((n) => `<button class="chip ${n === days ? "on" : ""}" data-d="${n}">${L.days[n]}</button>`).join("");
