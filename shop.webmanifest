@@ -1,6 +1,14 @@
 {
-  "name": "Resell Ready shop",
-  "short_name": "My shop",
+  "id": "./",
+  "name": "Resell Ready by Pheriwalla",
+  "short_name": "Resell Ready",
+  "description": "WhatsApp reselling made simple: suppliers post once, resellers get a live shop at their own prices, customers order online.",
+  "lang": "en-IN",
+  "categories": [
+    "business",
+    "shopping",
+    "productivity"
+  ],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,13 +19,19 @@
       "src": "lib/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "lib/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "lib/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "share_target": {

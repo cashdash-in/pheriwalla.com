@@ -259,7 +259,8 @@ function fromCache() {
   return null;
 }
 async function load(quiet) {
-  if (!tok) { $("grid").innerHTML = `<div class="err">${L.bad}</div>`; labels(); return; }
+  // No catalogue link (someone just typed shop.pheriwalla.com): show the public home page instead.
+  if (!tok) { location.replace("/resell-ready/"); return; }
   const cached = !quiet && !data ? fromCache() : null;
   if (cached) { apply(cached); quiet = true; }
   if (!quiet) busy(true);

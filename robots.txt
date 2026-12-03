@@ -1,0 +1,8 @@
+# Resell Ready by Pheriwalla
+# Private pages (catalogues, orders, dashboards) carry their own "noindex" tag.
+User-agent: *
+Disallow: /_u/
+Allow: /
+
+Sitemap: https://shop.pheriwalla.com/sitemap.xml
+Sitemap: https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop?sitemap=1
