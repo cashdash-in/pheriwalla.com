@@ -74,8 +74,9 @@
   <p><span id="who"></span><span class="live"><i class="dot" id="dot"></i><span id="upd"></span></span><a id="cat" hidden></a></p>
 </header>
 <div class="bar" id="days"></div>
-<div class="bar" id="pplBar" hidden><button class="chip" id="pplBtn">👥 Everyone who joined</button></div>
+<div class="bar" id="pplBar" hidden><button class="chip" id="pplBtn">👥 Everyone who joined</button><button class="chip" id="payBtn">💳 Payments</button></div>
 <section id="ppl" hidden></section>
+<section id="pays" hidden style="padding:0 16px 8px"></section>
 <main id="main"><div class="empty" id="loading">…</div></main>
 
 <script>
@@ -302,6 +303,38 @@ async function showPeople() {
   pplPaint();
 }
 $("pplBtn").addEventListener("click", showPeople);
+
+// Admin: supplier payments sent by UPI; confirm after checking your UPI app.
+const ITEM = { growth_m: "Growth · 1 month", growth_y: "Growth · 1 year", pro_m: "Pro · 1 month", pro_y: "Pro · 1 year", setup: "Set-up service" };
+async function payCall(body) {
+  const r = await fetch(`${API}?a=${encodeURIComponent(A)}&act=billing`, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status); return r.json();
+}
+function paintPays(d) {
+  const box = $("pays"), list = d.payments || [], waiting = list.filter((p) => p.status === "claimed");
+  const row = (p) => `<div class="pp"><b>${esc(p.suppliers?.name || "")}</b> <small class="muted">${esc(p.suppliers?.code || "")}</small>${ST(p.status === "claimed" ? "waiting" : p.status)}<br>
+    ${(p.items || []).map((x) => esc(ITEM[x] || x)).join(" + ")} · <b>₹${Number(p.amount).toLocaleString("en-IN")}</b><br>
+    <span class="muted">UPI ref <b>${esc(p.utr || "")}</b> · ${day(p.created_at)}${p.receipt_no ? ` · ${esc(p.receipt_no)}` : ""}</span>
+    ${p.status === "claimed" ? `<div style="display:flex;gap:8px;margin-top:8px"><button class="chip on" data-ok="${p.id}">✅ Confirm received</button><button class="chip" data-no="${p.id}">❌ Not received</button></div>` : ""}
+    ${p.status === "confirmed" ? `<a class="muted" target="_blank" rel="noopener" href="receipt.html?k=${esc(p.key)}">🧾 Receipt</a>` : ""}</div>`;
+  box.innerHTML = `<div class="box"><h2>💳 Payments</h2>${d.upi ? `<p class="muted">Suppliers pay to <b>${esc(d.upi)}</b>. Check each UPI reference in your UPI app before confirming.</p>` : `<p class="muted">⚠️ Payments are closed until your UPI ID is added (config <b>billing_upi</b>).</p>`}
+    ${waiting.length ? `<p><b>Waiting for you (${waiting.length})</b></p>${waiting.map(row).join("")}` : `<p class="muted">Nothing waiting.</p>`}
+    ${list.length > waiting.length ? `<p style="margin-top:14px"><b>Recent</b></p>${list.filter((p) => p.status !== "claimed").map(row).join("")}` : ""}</div>`;
+  box.onclick = async (e) => {
+    const ok = e.target.closest("[data-ok]"), no = e.target.closest("[data-no]");
+    if (!ok && !no) return;
+    if (no && !confirm("Mark this payment as not received? The supplier will be asked to check the reference.")) return;
+    e.target.disabled = true;
+    try { const r = await payCall({ op: ok ? "confirm" : "reject", id: Number((ok || no).dataset[ok ? "ok" : "no"]) }); if (r.error) alert(r.error); paintPays(r.payments ? r : await payCall()); }
+    catch { alert("Couldn't save. Please try again."); e.target.disabled = false; }
+  };
+}
+$("payBtn").addEventListener("click", async () => {
+  const box = $("pays");
+  if (!box.hidden) { box.hidden = true; $("payBtn").classList.remove("on"); return; }
+  box.hidden = false; $("payBtn").classList.add("on"); box.innerHTML = `<div class="box"><p class="muted">Loading…</p></div>`;
+  try { paintPays(await payCall()); } catch { box.innerHTML = `<div class="box"><p class="muted">Couldn't load payments. Please try again.</p></div>`; }
+});
 
 function render() {
   const d = data;

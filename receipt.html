@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Payment receipt – Resell Ready</title>
+<link rel="icon" href="lib/icon-192.png">
+<style>
+  :root { --brand:#0f766e; --ink:#14201e; --muted:#5b6b68; --line:#e3e8e6; }
+  body { margin:0; font-family:system-ui, -apple-system, "Segoe UI", "Noto Sans", sans-serif; color:var(--ink); background:#f6f7f5; }
+  .r { max-width:640px; margin:20px auto; background:#fff; border:1px solid var(--line); border-radius:16px; padding:28px; }
+  .top { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; border-bottom:2px solid var(--brand); padding-bottom:16px; }
+  .top img { width:44px; height:44px; border-radius:12px; } .brand { display:flex; gap:12px; align-items:center; }
+  h1 { font-size:22px; margin:0; } .muted { color:var(--muted); font-size:14px; } .right { text-align:right; }
+  table { width:100%; border-collapse:collapse; margin:18px 0; font-size:15px; }
+  th, td { text-align:left; padding:10px 6px; border-bottom:1px solid var(--line); } th:last-child, td:last-child { text-align:right; }
+  tfoot td { font-weight:800; font-size:17px; border-bottom:0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; font-size:14.5px; margin-top:16px; } .grid b { display:block; margin-bottom:3px; }
+  .paid { display:inline-block; background:#dcfce7; color:#166534; font-weight:800; border-radius:999px; padding:4px 12px; font-size:13px; margin-top:6px; }
+  .actions { max-width:640px; margin:0 auto 30px; display:flex; gap:10px; justify-content:center; }
+  button { font:inherit; font-weight:700; border:1px solid var(--brand); color:#fff; background:var(--brand); border-radius:10px; padding:10px 18px; cursor:pointer; }
+  .err { text-align:center; padding:60px 20px; color:var(--muted); }
+  @media print { body { background:#fff; } .r { border:0; margin:0; } .actions { display:none; } }
+</style>
+</head>
+<body>
+<div id="out"><p class="err">Loading…</p></div>
+<div class="actions" id="act" hidden><button onclick="print()">🖨 Print / Save as PDF</button></div>
+<script>
+const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const inr = (n) => "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const day = (iso) => iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+(async () => {
+  const k = new URLSearchParams(location.search).get("k") || "";
+  try {
+    const r = await fetch(`${API}?rcpt=${encodeURIComponent(k)}`);
+    const d = await r.json();
+    if (!r.ok || d.error) throw 0;
+    const c = d.customer || {}, s = d.seller || {};
+    // Prices include GST at 18% when the seller has a GSTIN.
+    const gst = s.gstin ? Math.round((d.amount * 18 / 118) * 100) / 100 : 0;
+    document.getElementById("out").innerHTML = `<div class="r">
+      <div class="top"><div class="brand"><img src="lib/icon-192.png" alt=""><div><h1>${esc(s.name)}</h1><div class="muted">Resell Ready by Pheriwalla${s.address ? ` · ${esc(s.address)}` : ""}${s.gstin ? `<br>GSTIN ${esc(s.gstin)}` : ""}</div></div></div>
+        <div class="right"><b>${s.gstin ? "Tax invoice" : "Payment receipt"}</b><div class="muted">${esc(d.no)}<br>${day(d.date)}</div><span class="paid">PAID</span></div></div>
+      <div class="grid"><div><b>Billed to</b>${esc(c.name)}${c.code ? ` (${esc(c.code)})` : ""}<br><span class="muted">+${esc(c.phone)}</span></div>
+        <div><b>Payment</b>UPI<br><span class="muted">Reference ${esc(d.utr)}</span></div></div>
+      <table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>
+        ${d.lines.map((l) => `<tr><td>${esc(l.item)}${d.from && /Growth|Pro/.test(l.item) ? `<br><span class="muted">${day(d.from)} to ${day(d.to)}</span>` : ""}</td><td>${l.amount != null ? inr(l.amount) : ""}</td></tr>`).join("")}
+        ${gst ? `<tr><td class="muted">Taxable value</td><td class="muted">${inr(d.amount - gst)}</td></tr><tr><td class="muted">GST @ 18% (included)</td><td class="muted">${inr(gst)}</td></tr>` : ""}
+      </tbody><tfoot><tr><td>Total paid</td><td>${inr(d.amount)}</td></tr></tfoot></table>
+      <p class="muted">Thank you for using Resell Ready. Questions: WhatsApp +91 99203 20790.</p></div>`;
+    document.getElementById("act").hidden = false;
+  } catch { document.getElementById("out").innerHTML = `<p class="err">This receipt link is not valid. Please check the link in your WhatsApp message.</p>`; }
+})();
+</script>
+</body>
+</html>
