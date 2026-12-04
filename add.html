@@ -23,6 +23,12 @@
   .way span { display:block; font-size:24px; margin-bottom:4px; }
   .hint { background:var(--brand-soft); border-radius:10px; padding:10px 12px; font-size:13.5px; line-height:1.45; }
   .hint a { color:var(--brand); font-weight:600; }
+  .aibar { display:grid; gap:8px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .aib { font:inherit; font-weight:700; font-size:15px; border:0; border-radius:10px; padding:12px; color:#fff; background:linear-gradient(135deg,#7c3aed,#db2777); cursor:pointer; }
+  .aib:disabled { opacity:.7; } .aibar small { color:var(--muted); font-size:12.5px; line-height:1.4; }
+  .same { display:flex; gap:8px; } .same input { flex:1; font:inherit; font-size:15px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; min-width:0; }
+  .same button { font:inherit; font-weight:600; border:1px solid var(--brand); color:var(--brand); background:#fff; border-radius:10px; padding:0 14px; cursor:pointer; }
+  .p.ai { border-color:#c4b5fd; box-shadow:0 0 0 1px #ede9fe inset; }
   .p { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:8px; }
   .p.bad { border-color:#fca5a5; }
   .p .top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); }
@@ -62,6 +68,10 @@
   </div>
   <div class="live" id="live" hidden><b id="liveL"></b><div class="chips" id="liveC"></div><small id="liveS"></small></div>
   <div class="hint" id="hint"></div>
+  <div class="aibar" id="aibar" hidden>
+    <button class="aib" id="aiGo"></button><small id="aiNote"></small>
+    <div class="same"><input id="sameP" inputmode="decimal"><button id="sameGo"></button></div>
+  </div>
   <div id="list"></div>
 </main>
 <input id="fMore" type="file" accept="image/*,video/*" multiple hidden>
@@ -78,7 +88,7 @@ const T = {
     tip: "<br><br>📲 <b>Tip:</b> add this page to your home screen (browser menu → <i>Add to Home screen</i>). On Android you can then select photos in WhatsApp or your gallery, tap <b>Share</b> and choose <b>Resell Ready</b>.",
     h: "Add products", w1: "Photos", w2: "Excel / CSV", w3: "Word file", back: "← Catalogue",
     hint: `Three ways to add many products at once:<br>📷 <b>Photos</b>: pick photos and videos from your phone, then type the name and price under each.<br>📊 <b>Excel</b>: one row per product with columns <b>Name, Price, Sizes, Details, Photos</b> (photo file names). <a id="tpl" href="#">Download the sample sheet</a>. After the sheet, pick the photos.<br>📄 <b>Word</b>: each picture starts a product; the text under it becomes its name, price and details.`,
-    name: "Product name", price: "Price ₹", sizes: "Sizes (e.g. M L XL)", details: "Details (fabric, colour…)", prod: (n) => `Product ${n}`,
+    aiBtn: "✨ Fill names and details with AI", aiNote: "AI puts photos of the same product together and writes the name and details. Please check them before uploading.", aiWork: (a, b) => `✨ AI is looking at your photos… ${a} of ${b}`, aiDone: (n) => `✨ Done: ${n} products. Please check them and add prices.`, aiErr: { day_cap: "You have used today’s AI limit. Please try again tomorrow, thank you.", month_cap: "AI is resting for this month. Please type the details for now, thank you.", ai_off: "AI is not switched on yet.", x: "AI could not help just now. Please try again." }, same: "Same price for all ₹", apply: "Apply", applied: (n) => `Price added to ${n} product${n === 1 ? "" : "s"}.`, name: "Product name", price: "Price ₹", sizes: "Sizes (e.g. M L XL)", details: "Details (fabric, colour…)", prod: (n) => `Product ${n}`,
     merge: "↑ Join with above", del: "Remove", nophoto: "Add at least one photo", count: (n) => `${n} product${n === 1 ? "" : "s"} ready`,
     upload: (n) => `Upload ${n}`, uploading: (a, b) => `Uploading photos ${a} of ${b}…`, saving: "Saving products…",
     pickNamed: (n) => `Now pick the ${n} photos named in your sheet.`, pickOrder: (n) => `Your sheet has no photo names. Pick ${n} photos in the same order as the rows.`,
@@ -95,7 +105,7 @@ const T = {
     tip: "<br><br>📲 <b>सुझाव:</b> इस पेज को होम स्क्रीन पर जोड़ें (ब्राउज़र मेनू → <i>Add to Home screen</i>)। फिर Android पर WhatsApp या गैलरी में फ़ोटो चुनें, <b>Share</b> दबाएँ और <b>Resell Ready</b> चुनें।",
     h: "प्रोडक्ट जोड़ें", w1: "फ़ोटो", w2: "Excel / CSV", w3: "Word फ़ाइल", back: "← कैटलॉग",
     hint: `एक साथ कई प्रोडक्ट जोड़ने के तीन तरीके:<br>📷 <b>फ़ोटो</b>: फ़ोन से फ़ोटो-वीडियो चुनें, फिर हर एक के नीचे नाम और कीमत लिखें।<br>📊 <b>Excel</b>: हर प्रोडक्ट की एक लाइन, कॉलम <b>Name, Price, Sizes, Details, Photos</b> (फ़ोटो फ़ाइल के नाम)। <a id="tpl" href="#">नमूना शीट डाउनलोड करें</a>। शीट के बाद फ़ोटो चुनें।<br>📄 <b>Word</b>: हर तस्वीर से नया प्रोडक्ट शुरू होता है; उसके नीचे का टेक्स्ट नाम, कीमत और जानकारी बनता है।`,
-    name: "प्रोडक्ट का नाम", price: "कीमत ₹", sizes: "साइज़ (जैसे M L XL)", details: "जानकारी (कपड़ा, रंग…)", prod: (n) => `प्रोडक्ट ${n}`,
+    aiBtn: "✨ AI से नाम और जानकारी भरें", aiNote: "AI एक ही प्रोडक्ट की फ़ोटो साथ रखता है और नाम व जानकारी लिखता है। अपलोड से पहले कृपया जाँच लें।", aiWork: (a, b) => `✨ AI आपकी फ़ोटो देख रहा है… ${a} / ${b}`, aiDone: (n) => `✨ हो गया: ${n} प्रोडक्ट। कृपया जाँचें और कीमत डालें।`, aiErr: { day_cap: "आज की AI सीमा पूरी हो गई। कृपया कल फिर कोशिश करें, धन्यवाद।", month_cap: "इस महीने AI आराम कर रहा है। अभी के लिए कृपया जानकारी खुद लिखें, धन्यवाद।", ai_off: "AI अभी चालू नहीं है।", x: "AI अभी मदद नहीं कर पाया। कृपया दोबारा कोशिश करें।" }, same: "सबकी एक कीमत ₹", apply: "लगाएँ", applied: (n) => `${n} प्रोडक्ट में कीमत लगा दी।`, name: "प्रोडक्ट का नाम", price: "कीमत ₹", sizes: "साइज़ (जैसे M L XL)", details: "जानकारी (कपड़ा, रंग…)", prod: (n) => `प्रोडक्ट ${n}`,
     merge: "↑ ऊपर वाले में जोड़ें", del: "हटाएँ", nophoto: "कम से कम एक फ़ोटो जोड़ें", count: (n) => `${n} प्रोडक्ट तैयार`,
     upload: (n) => `${n} अपलोड करें`, uploading: (a, b) => `फ़ोटो अपलोड हो रही हैं ${a}/${b}…`, saving: "प्रोडक्ट सेव हो रहे हैं…",
     pickNamed: (n) => `अब शीट में लिखी ${n} फ़ोटो चुनें।`, pickOrder: (n) => `शीट में फ़ोटो के नाम नहीं हैं। लाइनों के क्रम में ${n} फ़ोटो चुनें।`,
@@ -112,7 +122,7 @@ const T = {
     tip: "<br><br>📲 <b>सूचना:</b> हे पेज होम स्क्रीनवर जोडा (ब्राउझर मेनू → <i>Add to Home screen</i>). मग Android वर WhatsApp किंवा गॅलरीमध्ये फोटो निवडा, <b>Share</b> दाबा आणि <b>Resell Ready</b> निवडा.",
     h: "प्रॉडक्ट जोडा", w1: "फोटो", w2: "Excel / CSV", w3: "Word फाइल", back: "← कॅटलॉग",
     hint: `एकाच वेळी अनेक प्रॉडक्ट जोडण्याचे तीन मार्ग:<br>📷 <b>फोटो</b>: फोनमधून फोटो-व्हिडिओ निवडा, मग प्रत्येकाखाली नाव आणि किंमत लिहा.<br>📊 <b>Excel</b>: प्रत्येक प्रॉडक्टची एक ओळ, कॉलम <b>Name, Price, Sizes, Details, Photos</b> (फोटो फाइलची नावे). <a id="tpl" href="#">नमुना शीट डाउनलोड करा</a>. शीटनंतर फोटो निवडा.<br>📄 <b>Word</b>: प्रत्येक चित्रापासून नवा प्रॉडक्ट सुरू होतो; त्याखालचा मजकूर नाव, किंमत आणि माहिती होतो.`,
-    name: "प्रॉडक्टचे नाव", price: "किंमत ₹", sizes: "साइज (उदा. M L XL)", details: "माहिती (कापड, रंग…)", prod: (n) => `प्रॉडक्ट ${n}`,
+    aiBtn: "✨ AI ने नाव आणि माहिती भरा", aiNote: "AI एकाच प्रॉडक्टचे फोटो एकत्र ठेवतो आणि नाव व माहिती लिहितो. अपलोड करण्यापूर्वी कृपया तपासा.", aiWork: (a, b) => `✨ AI तुमचे फोटो पाहत आहे… ${a} / ${b}`, aiDone: (n) => `✨ झाले: ${n} प्रॉडक्ट. कृपया तपासा आणि किंमत टाका.`, aiErr: { day_cap: "आजची AI मर्यादा संपली. कृपया उद्या पुन्हा प्रयत्न करा, धन्यवाद.", month_cap: "या महिन्यात AI विश्रांती घेत आहे. सध्या कृपया माहिती स्वतः लिहा, धन्यवाद.", ai_off: "AI अजून सुरू नाही.", x: "AI आत्ता मदत करू शकला नाही. कृपया पुन्हा प्रयत्न करा." }, same: "सर्वांची एक किंमत ₹", apply: "लावा", applied: (n) => `${n} प्रॉडक्टना किंमत लावली.`, name: "प्रॉडक्टचे नाव", price: "किंमत ₹", sizes: "साइज (उदा. M L XL)", details: "माहिती (कापड, रंग…)", prod: (n) => `प्रॉडक्ट ${n}`,
     merge: "↑ वरच्यात जोडा", del: "काढा", nophoto: "किमान एक फोटो जोडा", count: (n) => `${n} प्रॉडक्ट तयार`,
     upload: (n) => `${n} अपलोड करा`, uploading: (a, b) => `फोटो अपलोड होत आहेत ${a}/${b}…`, saving: "प्रॉडक्ट सेव्ह होत आहेत…",
     pickNamed: (n) => `आता शीटमध्ये लिहिलेले ${n} फोटो निवडा.`, pickOrder: (n) => `शीटमध्ये फोटोची नावे नाहीत. ओळींच्या क्रमाने ${n} फोटो निवडा.`,
@@ -141,6 +151,8 @@ function liveUI() {
 function tr() {
   $("h").textContent = L.h; $("w1").textContent = L.w1; $("w2").textContent = L.w2; $("w3").textContent = L.w3; $("back").textContent = L.back;
   $("hint").innerHTML = L.hint + L.tip; liveUI();
+  $("aiGo").textContent = L.aiBtn; $("aiNote").textContent = L.aiNote; $("sameP").placeholder = L.same; $("sameGo").textContent = L.apply;
+  $("aiGo").hidden = !AI_ON; $("aiNote").hidden = !AI_ON;
   $("tpl").onclick = (e) => {
     e.preventDefault();
     const csv = "Name,Price,Sizes,Details,Photos\nRayon kurti with dupatta,599,M L XL XXL,\"Pure rayon, printed dupatta\",kurti1.jpg kurti2.jpg\nCotton saree,1200,Free size,Soft cotton with blouse piece,saree.jpg\n";
@@ -157,10 +169,11 @@ function render() {
   $("cnt").textContent = L.count(ok);
   $("go").textContent = L.upload(ok);
   $("go").disabled = !ok;
+  $("aibar").hidden = !items.length;
   if (!items.length) { $("list").innerHTML = `<div class="empty">${L.none}</div>`; return; }
   $("list").innerHTML = items.map((p, i) => `
-    <div class="p ${p.files.length ? "" : "bad"}" data-i="${i}">
-      <div class="top"><span>${L.prod(i + 1)}</span><span>${i ? `<button data-a="merge">${L.merge}</button>` : ""}<button data-a="del">✕ ${L.del}</button></span></div>
+    <div class="p ${p.files.length ? "" : "bad"} ${p.ai ? "ai" : ""}" data-i="${i}">
+      <div class="top"><span>${L.prod(i + 1)}${p.ai ? " · ✨ AI" : ""}</span><span>${i ? `<button data-a="merge">${L.merge}</button>` : ""}<button data-a="del">✕ ${L.del}</button></span></div>
       <div class="thumbs">${p.files.map((f, j) => `<div class="th">${/^video/.test(f.type) ? `<video src="${src(f)}#t=0.5" muted preload="metadata"></video><i>▶</i>` : `<img src="${src(f)}" alt="">`}<b data-a="rm" data-j="${j}">×</b></div>`).join("")}
         <button class="addph" data-a="more">＋</button></div>
       ${p.files.length ? "" : `<div class="warn">${L.nophoto}</div>`}
@@ -192,6 +205,49 @@ function fromText(text) {
   }
   return { name: (rest.shift() || "").slice(0, 80), price, sizes, details: rest.join("\n") };
 }
+
+// ✨ AI: photos of the same product are put together, and empty names/details/sizes/prices are filled in.
+let AI_ON = false;
+const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = no; r.readAsDataURL(blob); });
+async function aiFill() {
+  const go = $("aiGo");
+  const idx = items.map((p, i) => i).filter((i) => items[i].files.some((f) => /^image\//.test(f.type)));
+  if (!idx.length) return;
+  go.disabled = true;
+  const merged = new Set(); let made = 0;
+  try {
+    for (let c = 0; c < idx.length; c += 20) {
+      const part = idx.slice(c, c + 20);
+      go.textContent = L.aiWork(Math.min(c + 20, idx.length), idx.length);
+      const imgs = await Promise.all(part.map(async (i) => b64(await RR.shrink(items[i].files.find((f) => /^image\//.test(f.type)), 640))));
+      const captions = part.map((i) => [items[i].name, items[i].price && `Rs ${items[i].price}`, items[i].sizes && `Size: ${items[i].sizes}`, items[i].details].filter(Boolean).join("\n"));
+      const r = await RR.call("aifill", { imgs, captions });
+      if (r.error) { alert(L.aiErr[r.error] || L.aiErr.x); break; }
+      for (const g of r.products || []) {
+        const own = g.photos.map((n) => part[n - 1]).filter((i) => i !== undefined);
+        if (!own.length) continue;
+        const head = items[own[0]];
+        for (const i of own.slice(1)) { const q = items[i]; head.files.push(...q.files); for (const k of ["name", "price", "sizes", "details"]) if (!head[k] && q[k]) head[k] = q[k]; merged.add(i); }
+        if (!head.name && g.name) head.name = g.name;
+        if (!head.details && g.details) head.details = g.details;
+        if (!head.sizes && g.sizes?.length) head.sizes = g.sizes.join(" ");
+        if (!head.price && g.price) head.price = String(g.price);
+        if (g.name) { head.ai = true; made++; }
+      }
+    }
+  } catch (e) { console.error(e); alert(L.aiErr.x); }
+  items = items.filter((p, i) => !merged.has(i));
+  go.disabled = false; go.textContent = L.aiBtn;
+  render();
+  if (made) $("cnt").textContent = L.aiDone(items.length);
+}
+$("aiGo").addEventListener("click", aiFill);
+$("sameGo").addEventListener("click", () => {
+  const v = String($("sameP").value).replace(/[^\d.]/g, "");
+  if (!v) return;
+  let n = 0; for (const p of items) if (!String(p.price).trim()) { p.price = v; n++; }
+  render(); $("cnt").textContent = L.applied(n);
+});
 
 $("list").addEventListener("input", (e) => {
   const f = e.target.dataset.f; if (!f) return;
@@ -355,6 +411,7 @@ $("go").addEventListener("click", async () => {
     L = { ...T.en, ...(T[d.lang] || {}) };
     document.documentElement.lang = d.lang || "en";
     $("shop").textContent = d.shop || "";
+    AI_ON = !!d.ai_fill;
     tr();
     if (d.role !== "supplier") { $("list").innerHTML = `<div class="empty">${L.onlySup}</div>`; document.querySelector(".ways").hidden = true; return; }
     try { localStorage.setItem("rr_sup_tok", RR.tok); } catch {}
