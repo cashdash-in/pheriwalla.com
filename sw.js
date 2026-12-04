@@ -18,3 +18,24 @@ self.addEventListener("fetch", (e) => {
     return Response.redirect(new URL("add.html?share=1", self.registration.scope).href, 303);
   })());
 });
+
+// "New products" alerts: show the notification, and open the reseller's page on "New today" when tapped.
+self.addEventListener("push", (e) => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch { m = { title: "Resell Ready", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(m.title || "Resell Ready", {
+    body: m.body || "", tag: m.tag || "rr", renotify: true, data: { url: m.url || self.registration.scope },
+    icon: new URL("lib/icon-192.png", self.registration.scope).href, badge: new URL("lib/icon-192.png", self.registration.scope).href,
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) {
+      if (new URL(w.url).origin === new URL(url).origin && "navigate" in w) { try { await w.navigate(url); return w.focus(); } catch { /* fall through */ } }
+    }
+    return self.clients.openWindow(url);
+  })());
+});
