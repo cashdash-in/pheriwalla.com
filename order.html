@@ -78,6 +78,7 @@
 <script src="lib/themes.js"></script>
 <script src="lib/ask.js"></script>
 <script src="lib/cust.js"></script>
+<script src="lib/nav.js"></script>
 <script>
 const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
 const qs = new URLSearchParams(location.search);
@@ -137,6 +138,7 @@ function head(d) {
   window.RRThemes?.apply(d.theme, d.lang);
   $("shop").textContent = d.shop || ""; $("sub").textContent = L.sub;
   if (d.logo) { $("logo").src = d.logo; $("logo").hidden = false; }
+  RRNav.customer({ lang: LG, shop: d.rshop || "", chat: d.chat || "" });
   if (d.chat) { $("chat").href = d.chat; $("chat").textContent = L.chat; $("chat").hidden = false; }
 }
 const msg = (html) => { $("main").innerHTML = `<div class="empty">${html}</div>`; $("foot").hidden = true; };

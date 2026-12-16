@@ -45,6 +45,7 @@
 <main id="main"><div class="card"><p id="loading">…</p></div></main>
 <div id="toast"></div>
 <script src="lib/up.js"></script>
+<script src="lib/nav.js"></script>
 <script>
 "use strict";
 const T = {
@@ -156,9 +157,10 @@ function render() {
 }
 
 async function load() {
+  RRNav.init({ menu: `./?c=${encodeURIComponent(RR.tok)}&menu=1` });
   try {
     const d = await RR.info();
-    L = T[d.lang] || T.en; document.documentElement.lang = d.lang || "en";
+    L = T[d.lang] || T.en; document.documentElement.lang = d.lang || "en"; RRNav.setLang(d.lang);
     $("h").textContent = L.h; $("back").textContent = L.back; $("back").href = `./?c=${encodeURIComponent(RR.tok)}`;
     if (d.role !== "supplier") { $("main").innerHTML = `<div class="card"><p>${L.only}</p></div>`; return; }
     S = await RR.call("site", {});

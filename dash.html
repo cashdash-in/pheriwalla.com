@@ -79,12 +79,18 @@
 <section id="pays" hidden style="padding:0 16px 8px"></section>
 <main id="main"><div class="empty" id="loading">…</div></main>
 
+<script src="lib/nav.js"></script>
 <script>
 const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
 const qs = new URLSearchParams(location.search);
 const C = qs.get("c"), A = qs.get("a");
 const REFRESH = 20000;
 const DAYS = [1, 7, 30];
+RRNav.init({ menu: C ? `./?c=${encodeURIComponent(C)}&menu=1` : () => RRNav.sheet("Menu", [
+  { href: "javascript:document.getElementById('pplBtn').click()", text: "👥 Everyone who joined" },
+  { href: "javascript:document.getElementById('payBtn').click()", text: "💳 Payments" },
+  { href: "javascript:location.reload()", text: "🔄 Refresh" },
+]) });
 let days = 7, data = null, lastAt = 0, timer = null, failed = false;
 try { days = Number(localStorage.getItem("rr_dash_days")) || 7; } catch {}
 
@@ -339,7 +345,7 @@ $("payBtn").addEventListener("click", async () => {
 function render() {
   const d = data;
   L = { ...T.en, ...(T[d.lang] || {}) };
-  document.documentElement.lang = d.lang || "en";
+  document.documentElement.lang = d.lang || "en"; RRNav.setLang(d.lang);
   $("title").textContent = L.title[d.role] + (d.name && d.role !== "admin" ? ` · ${d.name}` : "");
   const rt = d.rating;
   $("who").textContent = rt ? `${L.rating}: ${rt.stars ? "★" + Number(rt.stars).toFixed(1) : L.newr}` : "";

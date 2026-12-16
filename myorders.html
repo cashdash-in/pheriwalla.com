@@ -26,12 +26,14 @@
 <header><h1 id="h"></h1></header>
 <main id="main"><div class="empty">…</div></main>
 <script src="lib/cust.js"></script>
+<script src="lib/nav.js"></script>
 <script>
 "use strict";
 const LG = RRC.lang("en"), C = RRC.S[LG] || RRC.S.en;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rs = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
 document.documentElement.lang = LG;
+RRNav.customer({ lang: LG });
 document.getElementById("h").textContent = C.myOrders;
 document.querySelector("header").append(RRC.langBar(LG));
 (async () => {

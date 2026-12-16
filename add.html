@@ -79,6 +79,7 @@
 <div class="foot"><div class="info"><span id="cnt"></span><div class="bar" id="bar" hidden><i id="barI"></i></div></div><button class="go" id="go" disabled>Upload</button></div>
 
 <script src="lib/up.js"></script>
+<script src="lib/nav.js"></script>
 <script>
 const T = {
   en: { liveL: "⏳ Keep these products live for", liveO: ["3 days", "7 days", "15 days", "30 days", "Until sold out"], other: "Other…", nDays: (n) => `${n} days`, askDays: "For how many days should these products stay live? Please enter a number from 1 to 90.",
@@ -405,11 +406,12 @@ $("go").addEventListener("click", async () => {
 
 (async () => {
   $("back").href = `./?c=${encodeURIComponent(RR.tok)}`;
+  RRNav.init({ menu: `./?c=${encodeURIComponent(RR.tok)}&menu=1` });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   try {
     const d = await RR.info();
     L = { ...T.en, ...(T[d.lang] || {}) };
-    document.documentElement.lang = d.lang || "en";
+    document.documentElement.lang = d.lang || "en"; RRNav.setLang(d.lang);
     $("shop").textContent = d.shop || "";
     AI_ON = !!d.ai_fill;
     tr();

@@ -36,6 +36,7 @@
 <div class="foot"><a class="m" id="mine" href="myorders.html" hidden></a><a class="m" id="chat" hidden>💬 WhatsApp</a><a class="c" id="cartBtn" hidden></a></div>
 <script src="lib/themes.js"></script>
 <script src="lib/cust.js"></script>
+<script src="lib/nav.js"></script>
 <script>
 "use strict";
 const R = (new URLSearchParams(location.search).get("r") || "").split("-").pop();
@@ -81,6 +82,7 @@ $("q").addEventListener("input", () => D && grid());
     D = await r.json();
     LG = RRC.lang(D.lang); C = RRC.S[LG] || RRC.S.en; document.documentElement.lang = LG;
     window.RRThemes?.apply(D.theme, LG);
+    RRNav.customer({ lang: LG, shop: R, chat: D.chat || "" });
     document.querySelector("header").append(RRC.langBar(LG));
     document.title = D.shop; $("name").textContent = D.shop; $("sub").textContent = (SUB[LG] || SUB.en)(D.products.length);
     if (D.logo) { $("logo").src = D.logo; $("logo").hidden = false; }

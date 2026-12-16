@@ -43,6 +43,7 @@
 <div class="foot" id="foot" hidden><div class="in"><div id="fsum"></div><button class="go" id="place"></button></div></div>
 <script src="lib/themes.js"></script>
 <script src="lib/cust.js"></script>
+<script src="lib/nav.js"></script>
 <script>
 "use strict";
 const R = (new URLSearchParams(location.search).get("r") || "").split("-").pop();
@@ -151,6 +152,7 @@ $("place").addEventListener("click", async () => {
     } catch {}
   }
   C = RRC.S[LG] || RRC.S.en; X = F[LG] || F.en; document.documentElement.lang = LG;
+  RRNav.customer({ lang: LG, shop: R });
   document.querySelector("header").append(RRC.langBar(LG));
   render();
 })();

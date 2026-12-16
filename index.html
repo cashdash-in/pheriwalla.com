@@ -147,6 +147,7 @@
 <script src="lib/up.js"></script>
 <script src="lib/themes.js"></script>
 <script src="lib/ask.js"></script>
+<script src="lib/nav.js"></script>
 <script>
 "use strict";
 const API = "https://obgedilcyvaaewpvvdzi.supabase.co/functions/v1/shop";
@@ -280,9 +281,11 @@ async function load(quiet) {
 function apply(d) {
     data = d;
     L = T[data.lang] || T.en;
+    window.RRNav?.setLang(data.lang);
     window.RRThemes?.apply(data.theme, data.lang);
     setTimeout(renderSteps, 0);
     setTimeout(() => checkAlerts().catch(() => {}), 0);
+    if (new URLSearchParams(location.search).get("menu") === "1" && !window.__menuShown) { window.__menuShown = true; setTimeout(showMainMenu, 200); }
     if (data.role === "supplier" && data.billing && new URLSearchParams(location.search).get("plan") === "1" && !window.__planShown) {
       window.__planShown = true;
       if (new URLSearchParams(location.search).get("paid") === "1") { toast(L.plChecking, 3000); setTimeout(async () => { try { data.billing = await RR.call("billing", {}); } catch { /* keep */ } showPlan(); }, 1500); }
@@ -633,6 +636,24 @@ async function showPaySup(openId) {
   $("toolL").querySelectorAll("[data-all],[data-any]").forEach((b) => b.onclick = () => { const s = d.suppliers.find((x) => x.id === (b.dataset.all || b.dataset.any)); if (s) form(s, !!b.dataset.all); });
 }
 
+// ☰ Menu / ✕ Exit (top right on every page): Menu lists every tool on this page in one place.
+const SHEETS = ["toolSheet", "askSheet", "themeBox", "editBox", "ordersBox", "endedBox"];
+function closeSheets() { let did = false; for (const id of SHEETS) { const el = $(id); if (el && !el.hidden) { el.hidden = true; did = true; } } return did; }
+function showMainMenu() {
+  const rows = [...$("tools2").querySelectorAll("button, a")].map((b) => b.tagName === "A"
+    ? `<a class="btn" style="text-align:left" href="${esc(b.getAttribute("href"))}">${b.innerHTML}</a>`
+    : b.id ? `<button data-proxy="${esc(b.id)}" style="text-align:left">${b.innerHTML}</button>` : "");
+  if ($("dash").getAttribute("href")) rows.unshift(`<a class="btn" style="text-align:left" href="${esc($("dash").href)}">📊 ${esc($("dash").querySelector("span").textContent)}</a>`);
+  rows.push(`<button data-proxy="__refresh" style="text-align:left">🔄 ${esc(({ hi: "ताज़ा करें", mr: "रिफ्रेश करा" })[data?.lang] || "Refresh")}</button>`);
+  tool(({ hi: "मेन्यू", mr: "मेनू" })[data?.lang] || "Menu", rows.join(""));
+  $("toolL").querySelectorAll("[data-proxy]").forEach((b) => b.onclick = () => {
+    $("toolSheet").hidden = true;
+    if (b.dataset.proxy === "__refresh") { load(); return; }
+    const real = document.getElementById(b.dataset.proxy); if (real) real.click();
+  });
+}
+RRNav.init({ menu: () => showMainMenu(), closeOpen: closeSheets });
+
 // Product assistant for resellers
 function openAsk(key) {
   const p = (data?.products || []).find((x) => x.key === key); if (!p) return;
@@ -710,7 +731,7 @@ function render() {
   if (data?.role === "supplier") t2.push(`<button id="codeBtn">🔤 ${L.code}${data.code ? `: ${esc(data.code)}` : ""}</button>`);
   if (data) t2.push(`<button id="logoBtn">${data.logo ? `<img src="${esc(data.logo)}" alt="">` : "🖼"} ${L.logo}</button>`);
   $("tools2").innerHTML = t2.join(""); $("tools2").hidden = !t2.length;
-  if (tok) { $("dash").hidden = false; $("dash").href = `dash.html?c=${encodeURIComponent(tok)}`; $("dash").querySelector("span").textContent = ({ hi: "डैशबोर्ड", mr: "डॅशबोर्ड" })[data?.lang] || "Dashboard"; }
+  if (tok) { $("dash").hidden = true; $("dash").href = `dash.html?c=${encodeURIComponent(tok)}`; $("dash").querySelector("span").textContent = ({ hi: "डैशबोर्ड", mr: "डॅशबोर्ड" })[data?.lang] || "Dashboard"; }
   $("sub").textContent = L.sub(list.length, data?.suppliers?.length === 1 ? data.suppliers[0].name : "") +
     (rt ? ` · ${L.you}: ${rt.stars ? "★" + Number(rt.stars).toFixed(1) : L.newr}` : "");
   if (!list.length) { $("grid").innerHTML = `<div class="empty">${L.empty}</div>`; foot(); return; }
