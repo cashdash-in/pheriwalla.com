@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Confirm your order · Resell Ready</title>
+<link rel="stylesheet" href="lib/rto.css">
+</head>
+<body>
+<header><h1 id="h"></h1><p id="sub"></p></header>
+<main id="main" aria-live="polite"><p class="muted">…</p></main>
+<div id="lang"></div>
+<script src="lib/rto.js"></script>
+<script>
+const { $, q, esc, rs, call, lang, langBar, items, day, here } = RTO;
+const T = {
+  en: { h: "Confirm your order", from: (s, i) => `${s} · Order #${i}`, pay: "to pay in cash on delivery", addr: "Delivery address", edit: "Change address", addrHint: "House number, street, area, city and 6-digit PIN code",
+    late: "The parcel is already being prepared, so the address can't be changed here. Please message the seller.", who: "Who will be home to receive it?", self: "Me", family: "Family", guard: "Guard", neighbour: "Neighbour",
+    when: "Which day will you have the cash ready?", any: "Any day is fine", ok: "Yes, send my order", bot: "Confirm in WhatsApp chat instead", no: "Cancel this order", sure: "Cancel this order?", sureY: "Yes, cancel it", sureN: "No, keep my order",
+    done: "Your order is confirmed", doneP: "Your order code", safe: "You never need to share an OTP, PIN or card number for this order.", passH: "Family Delivery Pass", passP: "Send this to whoever will be home. It shows them that the parcel is genuine and how much to pay.", pass: "Send on WhatsApp",
+    passMsg: (n, u) => `A parcel is coming for ${n}. It is genuine, please accept it. Details and amount: ${u}`, change: "Change my answers", chat: "Message the seller", wish: (d) => `You asked for: ${d}. The seller will try to match it.`,
+    can: "Your order has been cancelled", canP: "Thank you for telling us in time.", ask: "Your cancel request is with the seller", askP: "The parcel is already being prepared. The seller will reply to you.", gone: "This link is no longer active", goneP: "The order may already be delivered. Please message your seller if you need help.",
+    e: { address: "Please write the full address with a 6-digit PIN code.", receiver: "Please choose who will be home.", day: "Please pick another day.", too_late: "The parcel is already being prepared, so the address can't be changed here. Please message the seller.", x: "Sorry, that didn't work. Please try again." } },
+  hi: { h: "अपना ऑर्डर पक्का करें", from: (s, i) => `${s} · ऑर्डर #${i}`, pay: "डिलीवरी पर नकद देना है", addr: "डिलीवरी का पता", edit: "पता बदलें", addrHint: "मकान नंबर, गली, इलाका, शहर और 6 अंकों का पिन कोड",
+    late: "पार्सल तैयार हो रहा है, इसलिए यहाँ पता नहीं बदल सकते। कृपया विक्रेता को मैसेज करें।", who: "पार्सल लेने घर पर कौन होगा?", self: "मैं", family: "परिवार", guard: "गार्ड", neighbour: "पड़ोसी",
+    when: "किस दिन आपके पास नकद तैयार रहेगा?", any: "कोई भी दिन ठीक है", ok: "हाँ, मेरा ऑर्डर भेजें", bot: "WhatsApp चैट में पक्का करें", no: "यह ऑर्डर रद्द करें", sure: "यह ऑर्डर रद्द करें?", sureY: "हाँ, रद्द करें", sureN: "नहीं, ऑर्डर रखें",
+    done: "आपका ऑर्डर पक्का हो गया", doneP: "आपका ऑर्डर कोड", safe: "इस ऑर्डर के लिए कभी OTP, PIN या कार्ड नंबर बताने की ज़रूरत नहीं है।", passH: "फ़ैमिली डिलीवरी पास", passP: "जो घर पर होंगे उन्हें यह भेजें। इससे उन्हें पता चलेगा कि पार्सल असली है और कितने पैसे देने हैं।", pass: "WhatsApp पर भेजें",
+    passMsg: (n, u) => `${n} के लिए पार्सल आ रहा है। यह असली है, कृपया ले लें। जानकारी और रकम: ${u}`, change: "मेरे जवाब बदलें", chat: "विक्रेता को मैसेज करें", wish: (d) => `आपने यह दिन चुना है: ${d}। विक्रेता इसी दिन भेजने की कोशिश करेंगे।`,
+    can: "आपका ऑर्डर रद्द हो गया है", canP: "समय पर बताने के लिए धन्यवाद।", ask: "रद्द करने का अनुरोध विक्रेता के पास है", askP: "पार्सल तैयार हो रहा है। विक्रेता आपको जवाब देंगे।", gone: "यह लिंक अब चालू नहीं है", goneP: "हो सकता है ऑर्डर डिलीवर हो चुका हो। मदद चाहिए तो विक्रेता को मैसेज करें।",
+    e: { address: "कृपया 6 अंकों के पिन कोड के साथ पूरा पता लिखें।", receiver: "कृपया चुनें कि घर पर कौन होगा।", day: "कृपया कोई और दिन चुनें।", too_late: "पार्सल तैयार हो रहा है, इसलिए यहाँ पता नहीं बदल सकते। कृपया विक्रेता को मैसेज करें।", x: "क्षमा करें, यह नहीं हुआ। कृपया फिर कोशिश करें।" } },
+  mr: { h: "तुमची ऑर्डर पक्की करा", from: (s, i) => `${s} · ऑर्डर #${i}`, pay: "डिलिव्हरीवर रोख द्यायचे आहेत", addr: "डिलिव्हरीचा पत्ता", edit: "पत्ता बदला", addrHint: "घर क्रमांक, रस्ता, परिसर, शहर आणि 6 अंकी पिन कोड",
+    late: "पार्सल तयार होत आहे, म्हणून इथे पत्ता बदलता येणार नाही. कृपया विक्रेत्याला मेसेज करा.", who: "पार्सल घ्यायला घरी कोण असेल?", self: "मी", family: "कुटुंब", guard: "गार्ड", neighbour: "शेजारी",
+    when: "कोणत्या दिवशी तुमच्याकडे रोख तयार असेल?", any: "कोणताही दिवस चालेल", ok: "हो, माझी ऑर्डर पाठवा", bot: "WhatsApp चॅटमध्ये पक्की करा", no: "ही ऑर्डर रद्द करा", sure: "ही ऑर्डर रद्द करायची?", sureY: "हो, रद्द करा", sureN: "नको, ऑर्डर ठेवा",
+    done: "तुमची ऑर्डर पक्की झाली", doneP: "तुमचा ऑर्डर कोड", safe: "या ऑर्डरसाठी कधीही OTP, PIN किंवा कार्ड नंबर सांगण्याची गरज नाही.", passH: "फॅमिली डिलिव्हरी पास", passP: "जे घरी असतील त्यांना हे पाठवा. पार्सल खरे आहे आणि किती पैसे द्यायचे हे त्यांना कळेल.", pass: "WhatsApp वर पाठवा",
+    passMsg: (n, u) => `${n} यांच्यासाठी पार्सल येत आहे. ते खरे आहे, कृपया घ्या. माहिती आणि रक्कम: ${u}`, change: "माझी उत्तरे बदला", chat: "विक्रेत्याला मेसेज करा", wish: (d) => `तुम्ही हा दिवस निवडला आहे: ${d}. विक्रेते त्याच दिवशी पाठवण्याचा प्रयत्न करतील.`,
+    can: "तुमची ऑर्डर रद्द झाली आहे", canP: "वेळेवर सांगितल्याबद्दल धन्यवाद.", ask: "रद्द करण्याची विनंती विक्रेत्याकडे आहे", askP: "पार्सल तयार होत आहे. विक्रेते तुम्हाला उत्तर देतील.", gone: "ही लिंक आता चालू नाही", goneP: "ऑर्डर कदाचित डिलिव्हर झाली असेल. मदत हवी असल्यास विक्रेत्याला मेसेज करा.",
+    e: { address: "कृपया 6 अंकी पिन कोडसह पूर्ण पत्ता लिहा.", receiver: "कृपया घरी कोण असेल ते निवडा.", day: "कृपया दुसरा दिवस निवडा.", too_late: "पार्सल तयार होत आहे, म्हणून इथे पत्ता बदलता येणार नाही. कृपया विक्रेत्याला मेसेज करा.", x: "क्षमस्व, हे झाले नाही. कृपया पुन्हा प्रयत्न करा." } } };
+const k = q.get("k") || ""; let v, l = lang(), editing = false;
+const note = (a, b) => `<div class="box"><h2>${a}</h2><p class="muted" style="margin:0">${b}</p></div>` + (v?.chat ? `<a class="btn ghost" href="${esc(v.chat)}">${T[l].chat}</a>` : "");
+function days() {
+  const out = [], now = Date.now() + 5.5 * 36e5;
+  for (let i = 1; i <= 7; i++) { const d = new Date(now + i * 864e5).toISOString().slice(0, 10); out.push(`<option value="${d}"${v.deliver_on === d ? " selected" : ""}>${day(d, l)}</option>`); }
+  if (v.deliver_on && !out.some((o) => o.includes(v.deliver_on))) out.push(`<option value="${esc(v.deliver_on)}" selected>${day(v.deliver_on, l)}</option>`);
+  return out.join("");
+}
+function draw() {
+  const L = T[l]; langBar(l, (x) => { l = x; draw(); });
+  $("h").textContent = L.h; document.title = L.h; $("sub").textContent = v.shop ? L.from(v.shop, v.id) : "";
+  const m = $("main");
+  if (v.error) { m.innerHTML = v.error === "gone" ? note(L.gone, L.goneP) : note(L.e.x, ""); return; }
+  if (v.status === "cancel_asked") { m.innerHTML = note(L.ask, L.askP); return; }
+  if (v.status === "cancelled" || ["cancelled", "out_of_stock"].includes(v.order_status)) { m.innerHTML = note(L.can, L.canP); return; }
+  const sum = `<div class="box">${v.photo ? `<img class="photo" src="${esc(v.photo)}" alt="">` : ""}${items(v)}<p class="amt">${rs(v.total)}</p><span class="muted">${L.pay}</span></div>`;
+  if (v.status === "confirmed" && !editing) {
+    const u = here("pass.html") + "?p=" + v.pass, first = (v.name || "").trim().split(/\s+/)[0];
+    const pass = v.receiver === "self" ? "" : `<div class="box stack"><h2 style="margin:0">${L.passH}</h2><p class="muted" style="margin:0">${L.passP}</p><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(L.passMsg(first, u))}">${L.pass}</a></div>`;
+    m.innerHTML = `<div class="box"><h2>✅ ${L.done}</h2><span class="muted">${L.doneP}</span><div class="code">${esc(v.code)}</div><p class="muted" style="margin:6px 0 0">${L.safe}</p>${v.deliver_on ? `<p style="margin:10px 0 0">${L.wish(day(v.deliver_on, l))}</p>` : ""}</div>${pass}${sum}<button class="ghost" id="chg">${L.change}</button>${v.chat ? `<a class="btn ghost" href="${esc(v.chat)}">${L.chat}</a>` : ""}`;
+    $("chg").onclick = () => { editing = true; draw(); scrollTo(0, 0); };
+    return;
+  }
+  m.innerHTML = `${sum}<form class="stack" id="f">
+    <div class="box"><label for="a">${L.addr}</label><div id="av"><div class="addr">${esc(v.address)}</div>${v.can_edit ? `<button type="button" class="link" id="ae">${L.edit}</button>` : `<p class="muted" style="margin:8px 0 0">${L.late}</p>`}</div>
+      <div id="ax" hidden><textarea id="a" rows="4" maxlength="300" aria-describedby="ah">${esc(v.address)}</textarea><span class="muted" id="ah">${L.addrHint}</span></div></div>
+    <div class="box"><fieldset class="opts"><legend>${L.who}</legend>${["self", "family", "guard", "neighbour"].map((r) => `<label><input type="radio" name="r" value="${r}"${v.receiver === r ? " checked" : ""}>${L[r]}</label>`).join("")}</fieldset></div>
+    <div class="box"><label for="d">${L.when}</label><select id="d"><option value="">${L.any}</option>${days()}</select></div>
+    <p class="err" id="e" role="alert" hidden></p>
+    <button id="ok">${L.ok}</button>${v.bot && v.status === "waiting" ? `<a class="btn ghost" href="https://wa.me/${esc(v.bot)}?text=CONFIRM%20${esc(v.code)}">${L.bot}</a>` : ""}<button type="button" class="danger" id="no">${L.no}</button></form>
+    <div class="box stack" id="sure" hidden><h2 style="margin:0">${L.sure}</h2><button type="button" class="danger" id="y">${L.sureY}</button><button type="button" id="n">${L.sureN}</button></div>`;
+  let addrOpen = false;
+  if ($("ae")) $("ae").onclick = () => { addrOpen = true; $("av").hidden = true; $("ax").hidden = false; $("a").focus(); };
+  const err = (c) => { $("e").textContent = L.e[c] || L.e.x; $("e").hidden = false; };
+  const go = async (act, body, b) => {
+    b.disabled = true;
+    try { const r = await call({ k, act }, body); if (r.error === "cancelled" || r.error === "gone") { v = await call({ k }); editing = false; draw(); } else if (r.error) err(r.error); else { v = r; editing = false; draw(); scrollTo(0, 0); } } catch { err("x"); }
+    b.disabled = false;
+  };
+  $("f").onsubmit = (e) => { e.preventDefault(); $("e").hidden = true; const r = document.querySelector("[name=r]:checked"); if (!r) return err("receiver"); go("confirm", { receiver: r.value, day: $("d").value, ...(addrOpen ? { address: $("a").value } : {}) }, $("ok")); };
+  $("no").onclick = () => { $("f").hidden = true; $("sure").hidden = false; $("n").focus(); };
+  $("n").onclick = () => { $("f").hidden = false; $("sure").hidden = true; };
+  $("y").onclick = async () => { await go("cancel", {}, $("y")); if ($("sure") && !$("sure").hidden && !$("e").hidden) { $("f").hidden = false; $("sure").hidden = true; } };
+}
+call({ k }).then((r) => { v = r; l = lang(r.lang); draw(); }).catch(() => { v = { error: "x" }; draw(); });
+</script>
+</body>
+</html>

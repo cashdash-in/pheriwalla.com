@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>RTO Saver · Resell Ready</title>
+<link rel="stylesheet" href="lib/rto.css">
+<style>
+main{max-width:720px}.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}.st b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.st span{font-size:13px;color:var(--muted);line-height:1.3;display:block}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px}.tabs button{width:auto;flex:none;border-radius:999px;padding:9px 14px;min-height:44px;font-size:15px;background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}.tabs button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.o .top{display:flex;justify-content:space-between;gap:10px;align-items:start}.o h2{margin:0;overflow-wrap:anywhere}.o .top b{font-size:18px;white-space:nowrap}
+.pill{display:inline-block;font-size:14px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eceff0;margin:6px 0}.pill.g{background:#dcfce7;color:var(--good)}.pill.w{background:#ffedd5;color:var(--warn)}.pill.b{background:#fee2e2;color:var(--bad)}
+.o p{margin:4px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.row button{font-size:15px;padding:10px}
+</style>
+</head>
+<body>
+<header><h1 id="h">RTO Saver</h1><p id="sub"></p></header>
+<main><p id="msg" class="err" role="alert" hidden></p><div class="st" id="st"></div><p class="muted" id="cmp" style="margin:0" hidden></p><div class="tabs" id="tabs"></div><div class="stack" id="list" aria-live="polite"><p class="muted">…</p></div></main>
+<div id="lang"></div>
+<script src="lib/rto.js"></script>
+<script src="lib/nav.js"></script>
+<script>
+const { $, q, esc, rs, call, lang, langBar, day, here } = RTO, c = q.get("c") || "";
+const T = {
+  en: { sub: (s) => `${s} · COD orders, last 60 days`, n: { todo: "To ask", waiting: "Waiting", ready: "Confirmed", stop: "Don't ship", done: "Finished" }, t1: "Confirmed", t2: "Waiting for reply", t3: "Cancelled before shipping",
+    p: { none: "Not asked yet", waiting: "Waiting for reply", confirmed: "Confirmed: OK to ship", cancelled: "Cancelled: don't ship", cancel_asked: "Wants to cancel: stop the parcel", delivered: "Delivered", refused: "Refused at the door" },
+    ask: "Ask on WhatsApp", again: "Send one reminder", askedOn: (d) => `Asked ${d}`, limit: "Asked twice. Please call before shipping.", soon: "You can send a reminder 3 hours after the first message.", code: (x) => `Write this code on the parcel: <b>${x}</b>`, day: (d) => `Wants it on ${d}`,
+    r: { self: "Customer will receive it", family: "Family will receive it", guard: "Guard will receive it", neighbour: "Neighbour will receive it" }, ref: (n) => `Refused ${n} COD order${n > 1 ? "s" : ""} from you before`, del: "Delivered", rej: "Refused", undo: "Undo", empty: "No orders here.", bad: "This link isn't valid. Please open it again from your Resell Ready menu.", x: "Sorry, that didn't work. Please try again.",
+    cmp: (a, b) => `Refused at the door: ${a}% of confirmed orders, ${b}% of orders not confirmed.`,
+    msg: (o, u) => `Namaste ${o.name || ""} 🙏\nThank you for your order from *${o.shop}*:\n${o.items.join(", ")}\nCash on delivery: *₹${Number(o.total).toLocaleString("en-IN")}*\n\nPlease confirm it here so we can send it 👇\n${u}` },
+  hi: { sub: (s) => `${s} · COD ऑर्डर, पिछले 60 दिन`, n: { todo: "पूछना है", waiting: "जवाब बाकी", ready: "पक्के", stop: "न भेजें", done: "पूरे हुए" }, t1: "पक्के हुए", t2: "जवाब बाकी", t3: "भेजने से पहले रद्द",
+    p: { none: "अभी नहीं पूछा", waiting: "जवाब का इंतज़ार", confirmed: "पक्का: भेज सकते हैं", cancelled: "रद्द: न भेजें", cancel_asked: "रद्द करना चाहते हैं: पार्सल रोकें", delivered: "डिलीवर हुआ", refused: "लेने से मना किया" },
+    ask: "WhatsApp पर पूछें", again: "एक बार याद दिलाएँ", askedOn: (d) => `${d} को पूछा`, limit: "दो बार पूछ चुके हैं। भेजने से पहले फ़ोन करें।", soon: "पहले मैसेज के 3 घंटे बाद याद दिला सकते हैं।", code: (x) => `पार्सल पर यह कोड लिखें: <b>${x}</b>`, day: (d) => `${d} को चाहिए`,
+    r: { self: "ग्राहक खुद लेंगे", family: "परिवार लेगा", guard: "गार्ड लेंगे", neighbour: "पड़ोसी लेंगे" }, ref: (n) => `पहले आपके ${n} COD ऑर्डर लेने से मना किया है`, del: "डिलीवर हुआ", rej: "मना किया", undo: "वापस लें", empty: "यहाँ कोई ऑर्डर नहीं है।", bad: "यह लिंक सही नहीं है। कृपया Resell Ready मेन्यू से फिर खोलें।", x: "क्षमा करें, यह नहीं हुआ। कृपया फिर कोशिश करें।",
+    cmp: (a, b) => `लेने से मना: पक्के ऑर्डर में ${a}%, बिना पक्के ऑर्डर में ${b}%।`,
+    msg: (o, u) => `नमस्ते ${o.name || ""} 🙏\n*${o.shop}* से ऑर्डर करने के लिए धन्यवाद:\n${o.items.join(", ")}\nडिलीवरी पर नकद: *₹${Number(o.total).toLocaleString("en-IN")}*\n\nकृपया यहाँ पक्का करें, फिर हम भेज देंगे 👇\n${u}` },
+  mr: { sub: (s) => `${s} · COD ऑर्डर, मागील 60 दिवस`, n: { todo: "विचारायचे", waiting: "उत्तर बाकी", ready: "पक्क्या", stop: "पाठवू नका", done: "पूर्ण" }, t1: "पक्क्या झाल्या", t2: "उत्तर बाकी", t3: "पाठवण्याआधी रद्द",
+    p: { none: "अजून विचारले नाही", waiting: "उत्तराची वाट पाहत आहे", confirmed: "पक्की: पाठवू शकता", cancelled: "रद्द: पाठवू नका", cancel_asked: "रद्द करायची आहे: पार्सल थांबवा", delivered: "डिलिव्हर झाली", refused: "घेण्यास नकार" },
+    ask: "WhatsApp वर विचारा", again: "एकदा आठवण करा", askedOn: (d) => `${d} ला विचारले`, limit: "दोनदा विचारले आहे. पाठवण्याआधी फोन करा.", soon: "पहिल्या मेसेजनंतर 3 तासांनी आठवण पाठवता येईल.", code: (x) => `पार्सलवर हा कोड लिहा: <b>${x}</b>`, day: (d) => `${d} ला हवी आहे`,
+    r: { self: "ग्राहक स्वतः घेतील", family: "कुटुंब घेईल", guard: "गार्ड घेतील", neighbour: "शेजारी घेतील" }, ref: (n) => `आधी तुमच्या ${n} COD ऑर्डर घेण्यास नकार दिला आहे`, del: "डिलिव्हर झाली", rej: "नकार दिला", undo: "मागे घ्या", empty: "इथे ऑर्डर नाहीत.", bad: "ही लिंक योग्य नाही. कृपया Resell Ready मेनूमधून पुन्हा उघडा.", x: "क्षमस्व, हे झाले नाही. कृपया पुन्हा प्रयत्न करा.",
+    cmp: (a, b) => `घेण्यास नकार: पक्क्या ऑर्डरमध्ये ${a}%, पक्क्या न केलेल्या ऑर्डरमध्ये ${b}%.`,
+    msg: (o, u) => `नमस्कार ${o.name || ""} 🙏\n*${o.shop}* कडून ऑर्डर केल्याबद्दल धन्यवाद:\n${o.items.join(", ")}\nडिलिव्हरीवर रोख: *₹${Number(o.total).toLocaleString("en-IN")}*\n\nकृपया इथे पक्की करा, मग आम्ही पाठवू 👇\n${u}` } };
+let v, l = lang(), tab = null;
+const group = (o) => o.outcome ? "done" : ["cancelled", "out_of_stock"].includes(o.order_status) || ["cancelled", "cancel_asked"].includes(o.check) ? "stop" : o.check === "confirmed" ? "ready" : o.check === "waiting" && o.asks ? "waiting" : ["placed", "sent_to_supplier", "accepted"].includes(o.order_status) ? "todo" : "ready";
+function card(o) {
+  const L = T[l], g = group(o), shipped = o.order_status === "dispatched", st = o.outcome || (o.check === "cancel_asked" ? "cancel_asked" : g === "stop" ? "cancelled" : o.check === "confirmed" ? "confirmed" : o.asks ? "waiting" : "none");
+  const cls = { delivered: "g", confirmed: "g", waiting: "w", none: "", cancelled: "b", cancel_asked: "b", refused: "b" }[st];
+  const canAsk = (g === "todo" || g === "waiting") && !shipped, early = o.asks === 1 && Date.now() - new Date(o.asked_at) < 108e5;
+  return `<div class="box o"><div class="top"><h2>${esc(o.name || o.phone)}</h2><b>${o.total ? rs(o.total) : ""}</b></div><p class="muted">#${o.id} · ${esc(o.what)}</p><span class="pill ${cls}">${L.p[st]}</span>
+    ${o.refused_before && g !== "done" ? `<p class="err">⚠️ ${L.ref(o.refused_before)}</p>` : ""}
+    ${g === "ready" && o.check === "confirmed" ? `<p>${L.code(esc(o.code))}</p>${o.receiver ? `<p>${L.r[o.receiver]}</p>` : ""}${o.day ? `<p>${L.day(day(o.day, l))}</p>` : ""}<p class="muted addr">${esc(o.address)}</p>` : ""}
+    ${g === "waiting" ? `<p class="muted">${L.askedOn(day(new Date(new Date(o.asked_at).getTime() + 198e5).toISOString().slice(0, 10), l))}</p>` : ""}
+    ${canAsk ? (o.asks >= 2 ? `<p>${L.limit}</p>` : early ? `<p class="muted">${L.soon}</p>` : `<button class="${o.asks ? "ghost" : "wa"}" data-ask="${o.id}" style="margin-top:8px">${o.asks ? L.again : L.ask}</button>`) : ""}
+    ${g === "done" ? (o.order_status === "delivered" && o.outcome === "delivered" ? "" : `<button class="link" data-out="" data-id="${o.id}">${L.undo}</button>`) : ["accepted", "dispatched"].includes(o.order_status) && g !== "stop" || o.check === "confirmed" || o.check === "cancel_asked" ? `<div class="row"><button class="ghost" data-out="delivered" data-id="${o.id}">${L.del}</button><button class="danger" data-out="refused" data-id="${o.id}">${L.rej}</button></div>` : ""}</div>`;
+}
+function draw() {
+  const L = T[l]; langBar(l, (x) => { l = x; draw(); }); RRNav?.init?.({ lang: l, menu: `./?c=${encodeURIComponent(c)}&menu=1` });
+  if (v.error) { $("list").innerHTML = ""; $("msg").textContent = v.error === "not found" ? L.bad : L.x; $("msg").hidden = false; return; }
+  $("sub").textContent = L.sub(v.shop);
+  const by = { todo: [], waiting: [], ready: [], stop: [], done: [] }; v.orders.forEach((o) => by[group(o)].push(o));
+  tab ??= ["todo", "waiting", "ready", "stop", "done"].find((k) => by[k].length) || "todo";
+  $("st").innerHTML = [[by.ready.length, L.t1], [by.waiting.length, L.t2], [v.stats.stopped, L.t3]].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join("");
+  const s = v.stats, pc = (a, b) => Math.round((a / b) * 100); $("cmp").hidden = !(s.conf_done >= 10 && s.un_done >= 10); if (!$("cmp").hidden) $("cmp").textContent = L.cmp(pc(s.conf_ref, s.conf_done), pc(s.un_ref, s.un_done));
+  $("tabs").innerHTML = Object.keys(by).map((k) => `<button data-t="${k}" aria-pressed="${k === tab}">${L.n[k]} (${by[k].length})</button>`).join("");
+  $("list").innerHTML = by[tab].map(card).join("") || `<p class="muted" style="text-align:center">${L.empty}</p>`;
+}
+const load = () => call({ c }).then((r) => { v = r; l = lang(r.lang); draw(); }).catch(() => { if (!v) { v = { error: "x" }; draw(); } });
+const fail = (e) => { const L = T[l]; $("msg").textContent = e === "limit" ? L.limit : e === "soon" ? L.soon : L.x; $("msg").hidden = false; };
+$("tabs").onclick = (e) => { const t = e.target.dataset.t; if (t) { tab = t; draw(); } };
+$("list").onclick = async (e) => {
+  const b = e.target.closest("button"); if (!b) return; $("msg").hidden = true; b.disabled = true;
+  try {
+    if (b.dataset.ask) {
+      const r = await call({ c, act: "start" }, { id: +b.dataset.ask });
+      if (r.error) { fail(r.error); await load(); return; }
+      location.href = `https://wa.me/${r.phone}?text=${encodeURIComponent(T[l].msg(r, here("cod.html") + "?k=" + r.token))}`;
+    } else { const r = await call({ c, act: "outcome" }, { id: +b.dataset.id, outcome: b.dataset.out }); if (r.error) fail(r.error); await load(); }
+  } catch { fail(); }
+  b.disabled = false;
+};
+addEventListener("visibilitychange", () => { if (!document.hidden) load(); }); addEventListener("pageshow", (e) => { if (e.persisted) load(); });
+load();
+</script>
+</body>
+</html>
