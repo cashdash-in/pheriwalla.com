@@ -719,6 +719,7 @@ function render() {
   if (data) t2.push(`<button id="statusBtn">${L.stBtn}</button>`);
   if (data?.role === "reseller" && data.push_key) t2.unshift(`<button id="alertBtn" style="font-weight:700">${alertsOn ? L.alOnBtn : L.alBtn}</button>`);
   if (data?.role === "reseller") t2.push(`<button id="payBtn">${L.spBtn}</button>`);
+  if (data?.role === "reseller") t2.push(`<a href="rto.html?c=${encodeURIComponent(tok)}">🛡️ ${({ hi: "COD ऑर्डर पक्के करें", mr: "COD ऑर्डर पक्क्या करा" })[data?.lang] || "Confirm COD orders"}</a>`);
   if (data?.role === "reseller") t2.push(`<button id="shopBtn">${L.shopLink}</button>`, `<button id="offBtn">${L.offers}</button>`);
   if (data?.role === "supplier") t2.push(`<button id="guideBtn">${L.guideBtn}</button>`);
   const noPrice = data?.role === "supplier" ? (data.products || []).filter((p) => !p.price).length : 0;
